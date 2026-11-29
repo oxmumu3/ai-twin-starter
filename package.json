@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-agent-twin",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "DSH AI 分身工作台（满血隔离 DSH Agent + 公开扫码真体验大厅 /try + 0.2.3 官方飞书/企微与真个人微信 iLink + 对话流与手机拍板 + 语义知识图谱）",
   "type": "module",
   "license": "MIT",
@@ -70,7 +70,7 @@
     "@deepseek-ai/dsh-tools": ">=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.0 <0.2.3-0 || >=0.2.3-alpha.0 <0.3.0-0",
     "@deepseek-ai/dsh-llm": ">=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-alpha.0 <0.2.3-0 || >=0.2.3-alpha.0 <0.3.0-0",
     "@deepseek-ai/schemastery": "^3.18.2 || ~3.20.0-alpha.1",
-    "react": "^18.2.0"
+    "react": "^18.2.0 || ^19.0.0"
   },
   "peerDependenciesMeta": {
     "react": {
