@@ -3688,6 +3688,36 @@ dialog.tw-dlg .official-conn-status {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.tw-root .tw-colophon {
+  margin-top: 1.75rem;
+  padding: 0.875rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.tw-root .tw-colophon-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tw-root .tw-colophon-link {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.tw-root .tw-colophon-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 `;
 function ensureTwinStyles() {
   if (typeof document === "undefined") return;
@@ -9208,7 +9238,21 @@ function TwinWorkbenchRoot({ ctx }) {
         onOpenTrace: (itemId) => setTraceItemId(itemId),
         onOpenHandoff: (target) => setHandoffTarget(target),
         onToast: showToast
-      })
+      }),
+      h5(
+        "footer",
+        { className: "tw-container tw-colophon", "data-testid": "tw-colophon" },
+        h5("span", null, "AI \u5206\u8EAB\u5DE5\u4F5C\u53F0 v0.6.5 \xB7 MIT \u5F00\u6E90"),
+        h5(
+          "nav",
+          { className: "tw-colophon-links", "aria-label": "\u9879\u76EE\u516C\u5F00\u94FE\u63A5" },
+          h5("a", { className: "tw-colophon-link", href: "https://github.com/oxmumu3/ai-twin-starter", target: "_blank", rel: "noopener noreferrer" }, "GitHub \u5F00\u6E90\u9875"),
+          h5("span", { "aria-hidden": true }, "\xB7"),
+          h5("a", { className: "tw-colophon-link", href: "https://github.com/oxmumu3/ai-twin-starter/releases", target: "_blank", rel: "noopener noreferrer" }, "\u66F4\u65B0\u65E5\u5FD7"),
+          h5("span", { "aria-hidden": true }, "\xB7"),
+          h5("a", { className: "tw-colophon-link", href: "https://github.com/oxmumu3/ai-twin-starter/issues", target: "_blank", rel: "noopener noreferrer" }, "\u95EE\u9898\u53CD\u9988")
+        )
+      )
     ),
     toastMsg && h5("div", { id: "twToast", className: "tw-toast", role: "status", "aria-live": "polite" }, toastMsg),
     // Right slide-over drawer + Native Top-Layer dialogs

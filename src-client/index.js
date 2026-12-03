@@ -378,7 +378,17 @@ function TwinWorkbenchRoot({ ctx }) {
                   onOpenTrace: itemId => setTraceItemId(itemId),
                   onOpenHandoff: target => setHandoffTarget(target),
                   onToast: showToast
-                })
+                }),
+      h('footer', { className: 'tw-container tw-colophon', 'data-testid': 'tw-colophon' },
+        h('span', null, 'AI 分身工作台 v0.6.5 · MIT 开源'),
+        h('nav', { className: 'tw-colophon-links', 'aria-label': '项目公开链接' },
+          h('a', { className: 'tw-colophon-link', href: 'https://github.com/oxmumu3/ai-twin-starter', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
+          h('span', { 'aria-hidden': true }, '·'),
+          h('a', { className: 'tw-colophon-link', href: 'https://github.com/oxmumu3/ai-twin-starter/releases', target: '_blank', rel: 'noopener noreferrer' }, '更新日志'),
+          h('span', { 'aria-hidden': true }, '·'),
+          h('a', { className: 'tw-colophon-link', href: 'https://github.com/oxmumu3/ai-twin-starter/issues', target: '_blank', rel: 'noopener noreferrer' }, '问题反馈')
+        )
+      )
     ),
 
     toastMsg && h('div', { id: 'twToast', className: 'tw-toast', role: 'status', 'aria-live': 'polite' }, toastMsg),

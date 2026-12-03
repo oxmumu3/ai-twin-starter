@@ -1,6 +1,22 @@
-# AI 分身工作台 · `@oxmumu3/dsh-agent-twin` (v0.6.3)
+# AI 分身工作台 · `@oxmumu3/dsh-agent-twin`
 
-在 DeepSeek Harness (`0.2.2-rc.5` / `0.2.3-alpha.2`) 内把你的本地专业工作区发布为**满血隔离 AI 分身**：**1 个满血 DSH 只读内核 + 按人与目录物理裁剪工作区（薄 Harness 边界）+ `/try` 公开扫码真体验大厅 + 0.2.3 官方飞书/企微连接器与真个人微信 iLink + 对话流与手机远程拍板 + 内置语义知识图谱**。
+[![npm](https://img.shields.io/npm/v/@oxmumu3/dsh-agent-twin?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@oxmumu3/dsh-agent-twin)
+[![GitHub stars](https://img.shields.io/github/stars/oxmumu3/ai-twin-starter?style=flat-square&color=eab308)](https://github.com/oxmumu3/ai-twin-starter/stargazers)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Live Try](https://img.shields.io/badge/Live%20Demo-twin.finvo.ai%2Ftry-245947?style=flat-square)](https://twin.finvo.ai/try)
+
+在 DeepSeek Harness (`0.2.2-rc.5` / `0.2.3-alpha.x`) 内把你的本地专业工作区发布为**满血隔离 AI 分身**：**1 个满血 DSH 只读内核 + 按人与目录物理裁剪工作区（薄 Harness 边界）+ `/try` 公开扫码真体验大厅 + 0.2.3 官方飞书/企微连接器与真个人微信 iLink + 对话流与手机远程拍板 + 内置语义知识图谱**。
+
+<p align="center">
+  <img src=".github/images/desk-dark.png" alt="AI 分身工作台：服务台与待拍板草稿" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src=".github/images/launchpad.png" alt="三步开通与扫码体验入口" width="100%"><br><sub>三步提炼：核对名片、自己试问、开通通道</sub></td>
+    <td align="center" width="50%"><img src=".github/images/drawer-guard.png" alt="红线拦截与手机远程拍板" width="100%"><br><sub>红线自动拦截越权明细，只发安全替补草稿</sub></td>
+  </tr>
+</table>
 
 > 兼容 DeepSeek Harness Desktop / Web **0.2.2-rc.2 ~ 0.2.3-alpha.2**（Node.js 22+），不内置任何付费墙或商业化限制，所有通道凭据仅加密保存在本机 `0600` 凭据库 `$DSH_HOME/agent-twin/secrets.json`。
 
@@ -64,5 +80,25 @@ npm run build
 npm run check:client
 npm test
 ```
+
+## 更新日志、问题反馈与支持
+
+- **更新日志与安装包**：查看 [GitHub Releases](https://github.com/oxmumu3/ai-twin-starter/releases)
+- **问题排查与功能建议**：欢迎附宿主版本与最小复现到 [GitHub Issues](https://github.com/oxmumu3/ai-twin-starter/issues) 留言
+- **收藏关注**：如果这个分身工作台帮到了你，欢迎点右上角 **Star** 收藏并追踪后续更新
+
+## oxmumu3 · DSH 生态开源矩阵
+
+| 项目 | 定位 | 核心能力 |
+| :--- | :--- | :--- |
+| **DSH Dot（桌面 + 手机桥）** | [`oxmumu3/dsh-project-companion`](https://github.com/oxmumu3/dsh-project-companion) | 私人参谋与项目助手：今天首屏、原生会话推进、微信/iOS/Android 全端同步 |
+| **发现好插件** | [`oxmumu3/dsh-plugin-finder`](https://github.com/oxmumu3/dsh-plugin-finder) | 按任务目标拼装 14,000+ 社区插件，缺口自动带避坑经验进创造模式补齐 |
+| **Dot 记忆总线** | [`oxmumu3/dot-memory`](https://github.com/oxmumu3/dot-memory) | 跨 6 端本机 Agent（Claude/Codex/Antigravity/DSH 等）共享 4KB 活体记忆与实体 Wiki |
+| **乐乐家庭助手** | [`oxmumu3/dsh-family-assistant`](https://github.com/oxmumu3/dsh-family-assistant) | 让爸妈在微信里各自拥有专属助手，统一工作台看顾提醒与每日简报 |
+| **AI 分身工作台**（当前项目） | [`oxmumu3/ai-twin-starter`](https://github.com/oxmumu3/ai-twin-starter) | 把本机项目与经验提炼成可控数字分身，支持网页扫码体验与敏感越权拦截 |
+| **顺带私教** | [`oxmumu3/dsh-incidental-learn`](https://github.com/oxmumu3/dsh-incidental-learn) | 平时干活不打断，只在关键决策点顺手沉淀可复盘的经验手账 |
+| **iPhone 系统能力 MCP** | [`oxmumu3/dot-iphone-mcp`](https://github.com/oxmumu3/dot-iphone-mcp) | 零中心服务器让电脑 AI Agent 直连 iPhone 日历/提醒/健康/捷径与灵动岛审批 |
+| **DSH 插件避坑经验库** | [`oxmumu3/dsh-plugin-lessons`](https://github.com/oxmumu3/dsh-plugin-lessons) | 公开可核对的 DeepSeek Harness 插件踩坑记录与最佳实践速查库 |
+| **DSH 生态精选与客观雷达** | [`oxmumu3/dsh-ecosystem-feed`](https://github.com/oxmumu3/dsh-ecosystem-feed) | 每日自动刷新的 DeepSeek Harness 生态快照与社区精选公共信源 |
 
 > 通用 CLI 兼容路径与底层设计参见 [SETUP.md](SETUP.md) 与 [docs/architecture.md](docs/architecture.md)。MIT License · 作者：牛村木木山 (`oxmumu3`)。

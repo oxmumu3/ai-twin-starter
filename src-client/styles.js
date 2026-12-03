@@ -3657,6 +3657,36 @@ dialog.tw-dlg .official-conn-status {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.tw-root .tw-colophon {
+  margin-top: 1.75rem;
+  padding: 0.875rem 0 0.5rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.tw-root .tw-colophon-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tw-root .tw-colophon-link {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.tw-root .tw-colophon-link:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
 `;
 
 export function ensureTwinStyles() {

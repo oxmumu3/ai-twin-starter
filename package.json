@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-agent-twin",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "DSH AI 分身工作台（满血隔离 DSH Agent + 公开扫码真体验大厅 /try + 0.2.3 官方飞书/企微与真个人微信 iLink + 对话流与手机拍板 + 语义知识图谱）",
   "type": "module",
   "license": "MIT",
