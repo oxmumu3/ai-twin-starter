@@ -8319,7 +8319,7 @@ function CapsScene({
                   onChange: (e) => setPubBaseUrl(e.target.value),
                   onCompositionEnd: imePub.onCompositionEnd,
                   onKeyDown: imePub.onKeyDown,
-                  placeholder: "\u4F8B\u5982\uFF1Ahttps://twin.finvo.ai",
+                  placeholder: "\u4F8B\u5982\uFF1Ahttps://twin.example.com",
                   autoComplete: "off"
                 })
               ),

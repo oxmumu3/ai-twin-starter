@@ -139,7 +139,7 @@ export function normalizePublicBaseUrl(rawUrl) {
   try {
     parsed = new URL(s);
   } catch {
-    throw new Error('公开访问基址 URL 格式无效，请填写如 https://twin.finvo.ai 的完整地址');
+    throw new Error('公开访问基址 URL 格式无效，请填写如 https://twin.example.com 的完整地址');
   }
   const isLoopback = ['127.0.0.1', 'localhost', '[::1]'].includes(parsed.hostname);
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLoopback)) {

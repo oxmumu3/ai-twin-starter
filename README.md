@@ -18,7 +18,7 @@ https://github.com/oxmumu3/ai-twin-starter
 ## v0.6.3 核心架构升级
 
 ### 0. `/try` 公开扫码真体验大厅（Fail-Closed 隔离 + 匿名会话分流）
-- **同一张永久二维码，每人独立隔离会话**：开启 `04 公开扫码真体验大厅（/try）` 并配合公网隧道域名（如 Cloudflare Named Tunnel `https://twin.finvo.ai/try`）后，每位扫码访客通过 `HttpOnly; SameSite=Lax` Cookie (`dsh_twin_vid`) 分配独立对话目录与独立 DSH `--session-id`，多人同时体验互不串台。
+- **同一张永久二维码，每人独立隔离会话**：开启 `04 公开扫码真体验大厅（/try）` 并配合公网隧道域名（如 Cloudflare Named Tunnel `https://twin.example.com/try`）后，每位扫码访客通过 `HttpOnly; SameSite=Lax` Cookie (`dsh_twin_vid`) 分配独立对话目录与独立 DSH `--session-id`，多人同时体验互不串台。
 - **Fail-Closed 安全默认 + 三层防刷护栏**：未显式勾选 `capIds` 时默认不挂载任何目录、绝不继承私人项目名称或未定边界全局图谱；同时内置单访客每日轮次上限（默认 5 轮）、大厅全局每日总上限（默认 200 轮）与按 IP 滑动窗口防刷限流。
 - **即点即问 + 一键部署引流**：大厅页自带 3 个可点击试问按钮、SSE 实时核查步骤流与 `#编号` 红线拦截演示，并在访客达到体验上限或想自建时给出完整 30 秒创造模式安装指令。
 

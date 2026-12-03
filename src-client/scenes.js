@@ -1893,7 +1893,7 @@ export function CapsScene({
                   onChange: e => setPubBaseUrl(e.target.value),
                   onCompositionEnd: imePub.onCompositionEnd,
                   onKeyDown: imePub.onKeyDown,
-                  placeholder: '例如：https://twin.finvo.ai',
+                  placeholder: '例如：https://twin.example.com',
                   autoComplete: 'off'
                 })
               ),
