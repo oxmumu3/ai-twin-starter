@@ -204,7 +204,7 @@ export function OnboardScene({
   return h('section', { id: 'viewOnboard', className: 'tw-container tw-container--narrow' },
     h('div', { className: 'onboard-wrap' },
       h('div', { id: 'onboardEyebrow', className: 'eyebrow' },
-        isMountMode ? '主分身扩展 · 接入新项目能力' : 'AI 分身 · 初次启用'
+        isMountMode ? '主分身扩展' : 'AI 分身 · 初次启用'
       ),
       h('h1', { id: 'onboardTitle', className: 'serif-h1' },
         isMountMode ? `为「${twinName}」接入新项目能力` : '挑一个项目，把你的工作思路炼成分身'
@@ -578,13 +578,13 @@ export function DeskScene({
                       ? [
                           h('div', { key: 'a' }, h('strong', null, '对外名片：'), `${view.twinProfile.name} · ${view.twinProfile.intro}`),
                           h('div', { key: 'b', style: { marginTop: '0.125rem', color: 'var(--text-secondary)' } },
-                            `把关档位：${dutyLabel}（由 AI 根据项目内容初步拟定，随时可在此套用语气模板或改字）`
+                            `把关档位：${dutyLabel}`
                           )
                         ]
                       : [
                           h('div', { key: 'a' }, h('strong', null, '对外名片：'), '尚未生成，等待项目提炼第 4 步读取完成后由 AI 自动拟稿。'),
                           h('div', { key: 'b', style: { marginTop: '0.125rem', color: 'var(--text-secondary)' } },
-                            '现在先不必盲填；如有明确偏好，也可点右侧提前手写预设。'
+                            '如需自定义，可点右侧提前填写。'
                           )
                         ]
                   ),
@@ -893,7 +893,6 @@ export function DeskScene({
               h('div', { key: 'app', id: 'deskApprovalsSection', className: 'section-block' },
                 h('div', { className: 'section-head section-head--desk' },
                   h('div', { className: 'section-title-wrap' },
-                    h('span', { className: 'section-index' }, '01'),
                     h('h2', { className: 'section-title' }, '需要你拿主意')
                   ),
                   h('span', { id: 'approvalsCountPill', className: 'status-pill status-pill--muted' },
@@ -913,7 +912,6 @@ export function DeskScene({
                         const isRawOpen = expandedRawId === item.id;
                         const pillClass = item.tone === 'danger' ? 'status-pill status-pill--danger' : 'status-pill';
                         const canOpenPerson = Boolean(item.personId && people.some(p => p.id === item.personId));
-                        const idxLabel = String(idx + 1).padStart(2, '0');
                         const gistLabel = item.tone === 'danger' ? '替代方案' : '拟回要点';
 
                         return h('article', {
@@ -924,7 +922,6 @@ export function DeskScene({
                         },
                           h('div', { className: 'brief-meta-line' },
                             h('div', { className: 'brief-meta-left' },
-                              h('span', { className: 'brief-idx' }, idxLabel),
                               item.shortCode && h('span', { className: 'status-pill status-pill--muted', style: { fontFamily: 'var(--font-mono)' } }, `#${item.shortCode}`),
                               canOpenPerson
                                 ? h('button', { type: 'button', className: 'who-link', onClick: () => onOpenPersonDrawer(item.personId) }, item.personName)
@@ -1051,7 +1048,7 @@ export function DeskScene({
           h('div', { id: 'pulseMetricsGrid', className: 'rail-metrics-grid' },
             h('div', { className: 'rail-metric' },
               h('span', { className: 'rail-metric-num' }, `${activePeople.length} 人`),
-              h('span', { className: 'rail-metric-label' }, '正在服务')
+              h('span', { className: 'rail-metric-label' }, '启用人数')
             ),
             h('div', { className: 'rail-metric' },
               h('span', { className: 'rail-metric-num' }, `${totalServed} 轮`),
@@ -1094,7 +1091,6 @@ export function DeskScene({
         h('section', { className: 'rail-section', 'aria-label': '今天已帮你接住' },
           h('div', { className: 'rail-head rail-head--sub' },
             h('div', { className: 'section-title-wrap' },
-              h('span', { className: 'section-index' }, '02'),
               h('h2', { className: 'section-title' }, '今天已帮你接住')
             ),
             h('span', { id: 'deliveriesCountMeta', className: 'section-meta' }, `${deliveries.length} 条`)
@@ -1391,10 +1387,7 @@ export function CapsScene({
     h('div', { className: 'section-block', style: { marginTop: 0 } },
       h('div', { className: 'section-head' },
         h('div', null,
-          h('h2', { className: 'section-title', style: { margin: 0 } }, '已接入的项目能力源'),
-          h('div', { className: 'section-meta', style: { marginTop: '0.1875rem' } },
-            '平时只核对本地文件修改标记（不消耗模型额度，绝不擅自改动已有口径）'
-          )
+          h('h2', { className: 'section-title', style: { margin: 0 } }, '已接入的项目能力源')
         ),
         h('div', { className: 'action-row' },
           h('button', {
@@ -1489,7 +1482,6 @@ export function CapsScene({
     h('div', { className: 'section-block', style: { marginTop: '1.5rem' } },
       h('div', { className: 'section-head' },
         h('div', { className: 'section-title-wrap' },
-          h('span', { className: 'section-index' }, '01'),
           h('h2', { className: 'section-title' }, '分身具备的能力')
         ),
         h('div', { className: 'action-row' },
@@ -1584,7 +1576,6 @@ export function CapsScene({
     h('div', { className: 'section-block' },
       h('div', { className: 'section-head' },
         h('div', { className: 'section-title-wrap' },
-          h('span', { className: 'section-index' }, '02'),
           h('h2', { className: 'section-title' }, '干活规矩与拦截红线')
         ),
         h('span', { id: 'rulesCountMeta', className: 'section-meta' }, `${rules.length} 条正在生效`)
@@ -1616,7 +1607,7 @@ export function CapsScene({
           h('div', null,
             h('div', { style: { fontWeight: 600, color: 'var(--text)' } }, '飞书私信推我手机拍板'),
             h('div', { style: { fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '0.125rem' } },
-              '有人触发红线或待审核草稿时推 #编号 给你，私信回「批准 #码」或「改 #码：内容」远程秒批'
+              '有人触发红线或待审核草稿时推 #编号 给你，私信回「批准 #码」或「改 #码：内容」远程审批'
             )
           ),
           h('label', { className: 'switch', 'aria-label': '切换飞书私信推送待拍板提醒' },
@@ -1782,7 +1773,6 @@ export function CapsScene({
     h('div', { className: 'section-block' },
       h('div', { className: 'section-head' },
         h('div', { className: 'section-title-wrap' },
-          h('span', { className: 'section-index' }, '03'),
           h('h2', { className: 'section-title' }, '外部沟通入口')
         ),
         h('span', { className: 'section-meta' }, '直接复用本机已有聊天通道，并配免装试跑网页')
@@ -1818,7 +1808,7 @@ export function CapsScene({
                 ? (ch.enabled ? ch.status : '已关闭：暂停从此入口收发消息')
                 : (ch.officialConnector?.connected
                     ? (ch.officialConnector.statusText || '检测到 DSH 官方插件已登录，可免填密钥一键复用')
-                    : '待配置：点击下方按钮配置后本机直连')),
+                    : '尚未配置凭据')),
               ch.botName && ch.configured && h('span', null, `群内显示：${ch.botName}${ch.appIdHint ? ` (${ch.appIdHint})` : ''}`)
             ),
             h('div', { className: 'cap-foot-actions' },
@@ -1844,8 +1834,7 @@ export function CapsScene({
     h('div', { id: 'publicLobbySection', className: 'section-block' },
       h('div', { className: 'section-head' },
         h('div', { className: 'section-title-wrap' },
-          h('span', { className: 'section-index' }, '04'),
-          h('h2', { className: 'section-title' }, '公开扫码真体验大厅（/try）')
+          h('h2', { className: 'section-title' }, '公开体验大厅（/try）')
         ),
         h('div', { className: 'action-row' },
           h('span', {
@@ -1859,9 +1848,9 @@ export function CapsScene({
       h('div', { className: 'card' },
         h('div', { className: 'rule-row', style: { paddingTop: 0, alignItems: 'center', justifyContent: 'space-between' } },
           h('div', null,
-            h('div', { style: { fontWeight: 600, color: 'var(--text)' } }, '启用公开扫码体验大厅（匿名 Cookie 会话隔离）'),
+            h('div', { style: { fontWeight: 600, color: 'var(--text)' } }, '对外开放体验（匿名独立会话）'),
             h('div', { style: { fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '0.125rem' } },
-              '每位扫码访客获独立隔离会话与每日限额；Fail-Closed 默认全不暴露，未勾选的私有项目物理不可见。'
+              '每位扫码访客获独立会话与每日限额；默认不公开任何项目，未勾选的私有工作区不可见。'
             )
           ),
           h('label', { className: 'switch', 'aria-label': '切换公开扫码体验大厅' },
@@ -1943,7 +1932,7 @@ export function CapsScene({
             ),
 
             h('div', { className: 'public-lobby-field' },
-              h('span', { className: 'public-lobby-label' }, '勾选开放给公开扫码访客的只读能力（默认全不勾选 · 物理隔离私密项目）'),
+              h('span', { className: 'public-lobby-label' }, '开放给访客的只读能力'),
               capabilities.length === 0
                 ? h('div', { style: { fontSize: '0.8125rem', color: 'var(--text-muted)' } }, '请先提炼至少一个公开示例或脱敏工作区能力包')
                 : h('div', { id: 'publicLobbyCapList', className: 'public-lobby-caps' },

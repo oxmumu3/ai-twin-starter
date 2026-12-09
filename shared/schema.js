@@ -53,7 +53,7 @@ export function createDefaultChannels() {
       kind: 'web_link',
       enabled: true,
       configured: true,
-      desc: '零配置内置入口。为每位对象生成独立隔离链接，浏览器打开即问，无需登录、无收费墙。',
+      desc: '零配置内置入口。为每位对象生成独立隔离链接，浏览器打开即可提问，无需登录。',
       status: '免配直开 · 按人生成独立链接与隔离会话'
     },
     {
@@ -64,7 +64,7 @@ export function createDefaultChannels() {
       enabled: false,
       configured: false,
       desc: '零公众号注册，在本机生成 5 分钟专属扫码凭证：对方微信扫一扫即锁定 1 对 1 白名单会话，陌生人零响应。',
-      status: '待扫码激活本机 iLink 会话'
+      status: '待个人微信扫码激活'
     },
     {
       id: 'ch-feishu',
@@ -75,7 +75,7 @@ export function createDefaultChannels() {
       configured: false,
       botName: '工作分身',
       appIdHint: '',
-      desc: '通过 DSH 0.2.3 官方飞书插件（lark-cli）免配置一键接入，或填凭证本机直连；支持一客一码与群白名单。',
+      desc: '通过 DSH 官方飞书连接器免配置一键接入，或填凭证本机直连；支持一客一码与群白名单。',
       status: '待连接：支持 DSH 官方飞书插件免密复用或本机凭证接入'
     },
     {
@@ -88,7 +88,7 @@ export function createDefaultChannels() {
       configured: false,
       botName: '工作分身',
       appIdHint: '',
-      desc: '支持复用 DSH 0.2.3 官方企微插件免配出站推送；双向实时问答走智能机器人本机长连接（免域名备案）。',
+      desc: '支持复用 DSH 官方企微连接器免配出站推送；双向实时问答走智能机器人本机长连接（免域名备案）。',
       status: '待配置：智能机器人长连接或复用官方企微插件出站'
     },
     {
@@ -187,7 +187,7 @@ export const CHANNEL_GUIDE_MAP = Object.freeze({
     steps: [
       '打开飞书开放平台创建企业自建应用并开启「机器人」能力',
       '事件订阅选择「使用长连接接收事件」（无需公网域名或备案）',
-      '在本机保存 App ID 与 App Secret，保存时仅存于本机 0600 凭据库'
+      '在本机保存 App ID 与 App Secret，保存时仅存于本机私有凭据文件'
     ]
   },
   'ch-wecom': {
@@ -212,7 +212,7 @@ export const CHANNEL_GUIDE_MAP = Object.freeze({
         steps: [
           '适用于已搭建过企业自建应用、需要按组织架构发消息的团队',
           '填写 CorpID、AgentId 与 Secret，用于获取访问令牌与推送消息',
-          '凭证仅保存在本机 0600 凭据库，从不上行或写入项目文档'
+          '凭证仅保存在本机私有凭据文件，从不上行或写入项目文档'
         ]
       }
     }

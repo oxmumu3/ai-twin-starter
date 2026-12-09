@@ -138,7 +138,7 @@ export function TwinStatusToolView(props) {
       h('span', { className: 'tw-tv-chip' }, `已挂载项目 ${projects.length}`),
       h('span', { className: 'tw-tv-chip' }, `在线通道 ${connectedChannels.length}/${channels.length}`),
       h('span', { className: 'tw-tv-chip' }, `待拍板 ${data.pendingCount ?? 0}`),
-      h('span', { className: 'tw-tv-chip' }, data.fullBloodAvailable ? '满血 DSH 隔离内核就绪' : '离线规则兜底')
+      h('span', { className: 'tw-tv-chip' }, data.fullBloodAvailable ? '独立只读 Agent 就绪' : '离线规则兜底')
     ),
     data.selfTestResult?.answer && h('div', { className: 'tw-tv-quote' },
       h('div', { className: 'tw-tv-quote-label' }, `自测答复（${data.selfTestResult.basis || '只读核对'}）`),
@@ -197,7 +197,7 @@ export function TwinPublishToolView(props) {
       h('span', { className: 'tw-tv-chip' }, `只读文档 ${proj.docCount ?? 0}`),
       h('span', { className: 'tw-tv-chip' }, `屏蔽私密 ${proj.blockedSecretCount ?? 0}`),
       h('span', { className: 'tw-tv-chip' }, `拦截写脚本 ${proj.blockedWriteScriptCount ?? 0}`),
-      data.feishuChannel?.connectionMode === 'official_cli' && h('span', { className: 'tw-tv-chip tw-tv-chip--accent' }, '0.2.3 官方飞书已连通')
+      data.feishuChannel?.connectionMode === 'official_cli' && h('span', { className: 'tw-tv-chip tw-tv-chip--accent' }, 'DSH 官方飞书已连通')
     ),
     caps.length > 0 && h('div', { className: 'tw-tv-cap-list' },
       caps.slice(0, 4).map(cap => h('div', { key: cap.id || cap.name, className: 'tw-tv-cap-item' },
@@ -257,7 +257,7 @@ export function TwinGrantToolView(props) {
         onClick: () => copyToClipboard(data.pairCode, msg => setCopyTip(msg))
       }, '复制配对码')
     ),
-    data.qrAvailable && h('p', { className: 'tw-tv-muted' }, '已生成 5 分钟专属微信 iLink 扫码凭证，可在左侧「AI 分身 -> 服务对象」展开扫码绑定。'),
+    data.qrAvailable && h('p', { className: 'tw-tv-muted' }, '已生成 5 分钟个人微信扫码凭证，可在左侧「AI 分身 -> 服务对象」展开扫码绑定。'),
     copyTip && h('div', { className: 'tw-tv-tip', role: 'status' }, copyTip)
   );
 }

@@ -3364,20 +3364,18 @@ dialog.tw-dlg .official-conn-status {
 }
 
 .tw-tv-cap-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
 }
 
 .tw-tv-cap-item {
   min-width: 0;
-  padding: 0.5625rem 0.6875rem;
-  border-radius: 0.5rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
@@ -3451,10 +3449,9 @@ dialog.tw-dlg .official-conn-status {
 }
 
 .tw-tv-quote {
-  padding: 0.5rem 0.6875rem;
-  border-radius: 0.4375rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  padding: 0.1875rem 0 0.1875rem 0.6875rem;
+  border-left: 2px solid var(--line-strong);
+  background: transparent;
 }
 
 .tw-tv-quote-label {

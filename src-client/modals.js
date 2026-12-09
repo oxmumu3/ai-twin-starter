@@ -32,7 +32,7 @@ function buildInviteMessage(person, view) {
 
   if (chId === 'ch-web') {
     const url = person.guestUrl || '本机已生成独立试用网址';
-    return `你好 ${person.name}，我把最近整理的「${projectName}」指标口径与只读分析能力整理成了专属分身「${twinName}」（为你开放了「${capPreview}」，${person.expiry}，无任何收费环节）。\n\n点开链接就能直接问：${url}\n有任何需要细化口径或对比基线的地方，直接给我反馈就行。`;
+    return `你好 ${person.name}，我把最近整理的「${projectName}」指标口径与只读分析能力整理成了专属分身「${twinName}」（为你开放了「${capPreview}」，${person.expiry}）。\n\n点开链接就能直接问：${url}\n有任何需要细化口径或对比基线的地方，直接给我反馈就行。`;
   }
   if (chId === 'ch-wechat') {
     return `你好 ${person.name}，我为你开好了微信工作分身「${twinName}」（开放「${capPreview}」，${person.expiry}）。\n\n请用微信扫一扫下面这张 5 分钟专属绑定码即可建立 1 对 1 白名单；绑定后直接发问题过来即可，涉敏明细会先转我本人点头确认。`;
@@ -249,7 +249,7 @@ export function PersonDrawer({
       h('div', { key: 'meta', id: 'drawerMetaPanel', className: 'drawer-meta', hidden: tab !== 'meta' },
         h('section', { className: 'meta-section', 'aria-labelledby': 'metaSecSummaryTitle' },
           h('div', { id: 'metaSecSummaryTitle', className: 'meta-section-head' },
-            h('span', null, h('span', { className: 'meta-section-idx' }, '01'), '服务摘要')
+            h('span', null, '服务摘要')
           ),
           h('div', { className: 'meta-kv-list' },
             h('div', { className: 'meta-kv-row meta-kv-row--center' },
@@ -270,7 +270,7 @@ export function PersonDrawer({
             ),
             h('div', { className: 'meta-kv-row' },
               h('span', { className: 'meta-kv-label' }, '累计已服务'),
-              h('span', { className: 'meta-kv-val' }, `已服务 ${person.servedCount || 0} 轮`)
+              h('span', { className: 'meta-kv-val' }, `${person.servedCount || 0} 轮`)
             ),
             h('div', { className: 'meta-kv-row' },
               h('span', { className: 'meta-kv-label' }, '回复尺度'),
@@ -289,10 +289,10 @@ export function PersonDrawer({
 
         h('section', { className: 'meta-section', 'aria-labelledby': 'metaSecNoteTitle' },
           h('div', { id: 'metaSecNoteTitle', className: 'meta-section-head' },
-            h('span', null, h('span', { className: 'meta-section-idx' }, '02'), '专门叮嘱与备注')
+            h('span', null, '专门叮嘱与备注')
           ),
           h('div', { id: 'drawerNoteDisplay', className: 'meta-note-current' },
-            `当前叮嘱：${person.note || '暂无特别叮嘱，可在下方直接补充'}`
+            person.note || '暂无特别叮嘱，可在下方直接补充'
           ),
           h('form', {
             id: 'drawerNoteForm',
@@ -323,7 +323,7 @@ export function PersonDrawer({
 
         h('section', { className: 'meta-section', 'aria-labelledby': 'metaSecActionsTitle' },
           h('div', { id: 'metaSecActionsTitle', className: 'meta-section-head' },
-            h('span', null, h('span', { className: 'meta-section-idx' }, '03'), '权限与接手操作')
+            h('span', null, '权限与接手操作')
           ),
           h('div', { className: 'action-row' },
             h('button', {
@@ -526,10 +526,8 @@ export function PersonModal({
     ),
     h('form', { id: 'personForm', style: { display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }, onSubmit: submitForm },
       h('div', { className: 'dlg-body' },
-        h('p', { className: 'launch-muted-note' },
-          editingPerson
-            ? '可随时修改只读能力范围、回复尺度、有效天数或开关状态。'
-            : '选定对象、绑定来往通道并指定只读能力后，保存即可发出专属邀请。'
+        editingPerson && h('p', { className: 'launch-muted-note' },
+          '可随时修改只读能力范围、回复尺度、有效天数或开关状态。'
         ),
         h('div', { className: 'field-row-2' },
           h('div', { className: 'field-group' },
@@ -593,7 +591,7 @@ export function PersonModal({
         h('div', { className: 'field-group' },
           h('div', { className: 'field-hint-box' },
             targetChId === 'ch-web'
-              ? '保存后自动生成独立网页链接：对方浏览器打开即可提问，无需登录、无收费墙，会话数据与他人严格物理隔离。'
+              ? '保存后自动生成独立网页链接：对方浏览器打开即可提问，无需登录，会话数据与他人严格隔离。'
               : targetChId === 'ch-wechat'
                 ? '零公众号注册：保存后生成 5 分钟有效的一对一微信绑定二维码，对方微信扫码锁定后才可对话，陌生人零响应。'
                 : botUnconfigured
@@ -784,7 +782,7 @@ export function InviteModal({
         ),
 
         chId === 'ch-web' && h('div', { className: 'field-group' },
-          h('label', { className: 'field-label', htmlFor: 'inviteUrlInput' }, '专属免装网页链接（浏览器打开即问，无收费步骤）'),
+          h('label', { className: 'field-label', htmlFor: 'inviteUrlInput' }, '专属免装网页链接（浏览器打开即可提问）'),
           h('div', { className: 'copy-row' },
             h('input', { id: 'inviteUrlInput', className: 'tw-input', type: 'text', readOnly: true, value: person.guestUrl || '' }),
             h('span', { className: 'copy-wrap' },
@@ -1040,7 +1038,7 @@ export function ChannelConfigModal({
             : [
                 (channel.id === 'ch-feishu' || channel.id === 'ch-wecom') && h('div', { key: 'official', className: 'official-conn-box' },
                   h('div', { className: 'official-conn-head' },
-                    h('span', { className: 'official-conn-title' }, 'DSH 0.2.3 官方连接器一键复用（推荐 · 免填密钥）'),
+                    h('span', { className: 'official-conn-title' }, 'DSH 官方连接器一键复用（推荐 · 免填密钥）'),
                     h('span', {
                       className: channel.officialConnector?.connected ? 'status-pill status-pill--ok' : 'status-pill'
                     }, channel.officialConnector?.connected
@@ -1048,7 +1046,7 @@ export function ChannelConfigModal({
                       : (channel.officialConnector?.installed ? '已装待授权' : '未装官方插件'))
                   ),
                   h('p', { className: 'official-conn-status' },
-                    channel.officialConnector?.statusText || '可直接复用 DeepSeek Harness 官方飞书 / 企微连接器 OAuth，无需另行创建开放平台密钥。'
+                    channel.officialConnector?.statusText || '可直接复用 DSH 官方飞书 / 企微连接器授权，无需另行创建开放平台密钥。'
                   ),
                   h('div', { className: 'action-row' },
                     h('button', {
@@ -1153,7 +1151,7 @@ export function ChannelConfigModal({
                     type: 'password',
                     value: appSecret,
                     onChange: e => setAppSecret(e.target.value),
-                    placeholder: channel.hasSecret ? '已存于本机 0600 凭据库，如需更换请重填' : (activeGuide?.secretPh || ''),
+                    placeholder: channel.hasSecret ? '已存于本机私有凭据文件，如需更换请重填' : (activeGuide?.secretPh || ''),
                     autoComplete: 'off',
                     autoCorrect: 'off',
                     autoCapitalize: 'none',
@@ -1296,8 +1294,8 @@ export function CallerPreviewModal({
         ),
         isPaused
           ? h('div', { className: 'caller-preview-paused' },
-              h('strong', null, '暂停状态友好提示（零收费、零升级卡点）：'),
-              `「${person?.name || '你好'}，${view?.dutyMode === 'off' ? '当前工作分身暂歇值班，已记录来访提示' : '当前分身试用已暂歇或到期'}，请直接与项目负责人联系，无需任何付费操作。」`
+              h('strong', null, '暂停状态提示：'),
+              `「${person?.name || '你好'}，${view?.dutyMode === 'off' ? '当前工作分身暂歇值班，已记录来访提示' : '当前分身试用已暂歇或到期'}，请直接与项目负责人联系。」`
             )
           : h('div', null,
               h('div', { style: { fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.375rem' } },
@@ -1453,7 +1451,7 @@ export function ProfileEditModal({ open, view, presets, scheme, busy, onClose, o
             },
               h('option', { value: 'shadow' }, '试跑把关（先拟草稿经我点头）'),
               h('option', { value: 'live' }, '正式值班（白名单直发，涉敏再问我）'),
-              h('option', { value: 'off' }, '暂停对外值班（外部入口优雅告休）')
+              h('option', { value: 'off' }, '暂停对外值班（所有外部入口静默）')
             )
           )
         ),
@@ -1671,10 +1669,7 @@ export function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }
               `1. ${target.item.personName} 的原问：「${target.item.question}」`,
               h('br'),
               '2. 分身已拦截的敏感点与提前算好的脱敏汇总方案。'
-            ),
-        h('p', { style: { margin: 0, fontSize: '0.8125rem', color: 'var(--text-secondary)' } },
-          '点击「带上下文打开新对话」会拉起一条宿主独立工作区会话，自动带好对方原问与上下文，无需重述背景。'
-        )
+            )
       ),
       h('div', { key: 'f', className: 'dlg-foot' },
         h('button', { type: 'button', className: 'tw-btn tw-btn--ghost', onClick: onClose }, '先留在这'),

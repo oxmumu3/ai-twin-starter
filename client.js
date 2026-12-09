@@ -3395,20 +3395,18 @@ dialog.tw-dlg .official-conn-status {
 }
 
 .tw-tv-cap-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line);
 }
 
 .tw-tv-cap-item {
   min-width: 0;
-  padding: 0.5625rem 0.6875rem;
-  border-radius: 0.5rem;
-  background: var(--bg);
-  border: 1px solid var(--line);
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.2rem;
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
 }
@@ -3482,10 +3480,9 @@ dialog.tw-dlg .official-conn-status {
 }
 
 .tw-tv-quote {
-  padding: 0.5rem 0.6875rem;
-  border-radius: 0.4375rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
+  padding: 0.1875rem 0 0.1875rem 0.6875rem;
+  border-left: 2px solid var(--line-strong);
+  background: transparent;
 }
 
 .tw-tv-quote-label {
@@ -4139,7 +4136,7 @@ function buildInviteMessage(person, view) {
   const capPreview = capNames.length > 0 ? capNames.join("\u3001") : `${(person.caps || []).length} \u9879\u53EA\u8BFB\u6838\u6570\u80FD\u529B`;
   if (chId === "ch-web") {
     const url = person.guestUrl || "\u672C\u673A\u5DF2\u751F\u6210\u72EC\u7ACB\u8BD5\u7528\u7F51\u5740";
-    return `\u4F60\u597D ${person.name}\uFF0C\u6211\u628A\u6700\u8FD1\u6574\u7406\u7684\u300C${projectName}\u300D\u6307\u6807\u53E3\u5F84\u4E0E\u53EA\u8BFB\u5206\u6790\u80FD\u529B\u6574\u7406\u6210\u4E86\u4E13\u5C5E\u5206\u8EAB\u300C${twinName}\u300D\uFF08\u4E3A\u4F60\u5F00\u653E\u4E86\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF0C\u65E0\u4EFB\u4F55\u6536\u8D39\u73AF\u8282\uFF09\u3002
+    return `\u4F60\u597D ${person.name}\uFF0C\u6211\u628A\u6700\u8FD1\u6574\u7406\u7684\u300C${projectName}\u300D\u6307\u6807\u53E3\u5F84\u4E0E\u53EA\u8BFB\u5206\u6790\u80FD\u529B\u6574\u7406\u6210\u4E86\u4E13\u5C5E\u5206\u8EAB\u300C${twinName}\u300D\uFF08\u4E3A\u4F60\u5F00\u653E\u4E86\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
 
 \u70B9\u5F00\u94FE\u63A5\u5C31\u80FD\u76F4\u63A5\u95EE\uFF1A${url}
 \u6709\u4EFB\u4F55\u9700\u8981\u7EC6\u5316\u53E3\u5F84\u6216\u5BF9\u6BD4\u57FA\u7EBF\u7684\u5730\u65B9\uFF0C\u76F4\u63A5\u7ED9\u6211\u53CD\u9988\u5C31\u884C\u3002`;
@@ -4396,7 +4393,7 @@ function PersonDrawer({
           h2(
             "div",
             { id: "metaSecSummaryTitle", className: "meta-section-head" },
-            h2("span", null, h2("span", { className: "meta-section-idx" }, "01"), "\u670D\u52A1\u6458\u8981")
+            h2("span", null, "\u670D\u52A1\u6458\u8981")
           ),
           h2(
             "div",
@@ -4425,7 +4422,7 @@ function PersonDrawer({
               "div",
               { className: "meta-kv-row" },
               h2("span", { className: "meta-kv-label" }, "\u7D2F\u8BA1\u5DF2\u670D\u52A1"),
-              h2("span", { className: "meta-kv-val" }, `\u5DF2\u670D\u52A1 ${person.servedCount || 0} \u8F6E`)
+              h2("span", { className: "meta-kv-val" }, `${person.servedCount || 0} \u8F6E`)
             ),
             h2(
               "div",
@@ -4453,12 +4450,12 @@ function PersonDrawer({
           h2(
             "div",
             { id: "metaSecNoteTitle", className: "meta-section-head" },
-            h2("span", null, h2("span", { className: "meta-section-idx" }, "02"), "\u4E13\u95E8\u53EE\u5631\u4E0E\u5907\u6CE8")
+            h2("span", null, "\u4E13\u95E8\u53EE\u5631\u4E0E\u5907\u6CE8")
           ),
           h2(
             "div",
             { id: "drawerNoteDisplay", className: "meta-note-current" },
-            `\u5F53\u524D\u53EE\u5631\uFF1A${person.note || "\u6682\u65E0\u7279\u522B\u53EE\u5631\uFF0C\u53EF\u5728\u4E0B\u65B9\u76F4\u63A5\u8865\u5145"}`
+            person.note || "\u6682\u65E0\u7279\u522B\u53EE\u5631\uFF0C\u53EF\u5728\u4E0B\u65B9\u76F4\u63A5\u8865\u5145"
           ),
           h2(
             "form",
@@ -4494,7 +4491,7 @@ function PersonDrawer({
           h2(
             "div",
             { id: "metaSecActionsTitle", className: "meta-section-head" },
-            h2("span", null, h2("span", { className: "meta-section-idx" }, "03"), "\u6743\u9650\u4E0E\u63A5\u624B\u64CD\u4F5C")
+            h2("span", null, "\u6743\u9650\u4E0E\u63A5\u624B\u64CD\u4F5C")
           ),
           h2(
             "div",
@@ -4710,10 +4707,10 @@ function PersonModal({
       h2(
         "div",
         { className: "dlg-body" },
-        h2(
+        editingPerson && h2(
           "p",
           { className: "launch-muted-note" },
-          editingPerson ? "\u53EF\u968F\u65F6\u4FEE\u6539\u53EA\u8BFB\u80FD\u529B\u8303\u56F4\u3001\u56DE\u590D\u5C3A\u5EA6\u3001\u6709\u6548\u5929\u6570\u6216\u5F00\u5173\u72B6\u6001\u3002" : "\u9009\u5B9A\u5BF9\u8C61\u3001\u7ED1\u5B9A\u6765\u5F80\u901A\u9053\u5E76\u6307\u5B9A\u53EA\u8BFB\u80FD\u529B\u540E\uFF0C\u4FDD\u5B58\u5373\u53EF\u53D1\u51FA\u4E13\u5C5E\u9080\u8BF7\u3002"
+          "\u53EF\u968F\u65F6\u4FEE\u6539\u53EA\u8BFB\u80FD\u529B\u8303\u56F4\u3001\u56DE\u590D\u5C3A\u5EA6\u3001\u6709\u6548\u5929\u6570\u6216\u5F00\u5173\u72B6\u6001\u3002"
         ),
         h2(
           "div",
@@ -4795,7 +4792,7 @@ function PersonModal({
           h2(
             "div",
             { className: "field-hint-box" },
-            targetChId === "ch-web" ? "\u4FDD\u5B58\u540E\u81EA\u52A8\u751F\u6210\u72EC\u7ACB\u7F51\u9875\u94FE\u63A5\uFF1A\u5BF9\u65B9\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u53EF\u63D0\u95EE\uFF0C\u65E0\u9700\u767B\u5F55\u3001\u65E0\u6536\u8D39\u5899\uFF0C\u4F1A\u8BDD\u6570\u636E\u4E0E\u4ED6\u4EBA\u4E25\u683C\u7269\u7406\u9694\u79BB\u3002" : targetChId === "ch-wechat" ? "\u96F6\u516C\u4F17\u53F7\u6CE8\u518C\uFF1A\u4FDD\u5B58\u540E\u751F\u6210 5 \u5206\u949F\u6709\u6548\u7684\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u7ED1\u5B9A\u4E8C\u7EF4\u7801\uFF0C\u5BF9\u65B9\u5FAE\u4FE1\u626B\u7801\u9501\u5B9A\u540E\u624D\u53EF\u5BF9\u8BDD\uFF0C\u964C\u751F\u4EBA\u96F6\u54CD\u5E94\u3002" : botUnconfigured ? `\u5C1A\u672A\u63A5\u5165\u300C${targetCh.name}\u300D\u3002\u53EA\u9700 1 \u6B21\u586B\u5165\u5F00\u653E\u5E73\u53F0\u51ED\u8BC1\u5F00\u542F\u672C\u673A\u957F\u8FDE\u63A5\uFF08\u514D\u516C\u7F51\u670D\u52A1\u5668\uFF09\uFF0C\u968F\u540E\u5373\u53EF\u4E3A\u5BF9\u8C61\u53D1\u914D\u5BF9\u7801\u6216\u7ED1\u5B9A\u7FA4\u804A\u3002` : bindMode === "group_allow" ? `\u4EC5\u5728\u6307\u5B9A\u7FA4\u804A/\u9891\u9053\u5185 @ ${targetCh.botName || "\u5206\u8EAB"} \u65F6\u624D\u4ECB\u5165\u6838\u6570\uFF1B\u82E5\u4F60\u672C\u4EBA 15 \u5206\u949F\u5185\u521A\u53D1\u8A00\u4F1A\u81EA\u52A8\u6536\u58F0\u3002` : "\u4FDD\u5B58\u540E\u5373\u523B\u751F\u6210\u552F\u4E00\u79C1\u804A\u914D\u5BF9\u53E3\u4EE4\uFF0C\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u8BE5\u53E3\u4EE4\u540E\u624D\u6B63\u5F0F\u7ED1\u5B9A\u767D\u540D\u5355\u3002"
+            targetChId === "ch-web" ? "\u4FDD\u5B58\u540E\u81EA\u52A8\u751F\u6210\u72EC\u7ACB\u7F51\u9875\u94FE\u63A5\uFF1A\u5BF9\u65B9\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u53EF\u63D0\u95EE\uFF0C\u65E0\u9700\u767B\u5F55\uFF0C\u4F1A\u8BDD\u6570\u636E\u4E0E\u4ED6\u4EBA\u4E25\u683C\u9694\u79BB\u3002" : targetChId === "ch-wechat" ? "\u96F6\u516C\u4F17\u53F7\u6CE8\u518C\uFF1A\u4FDD\u5B58\u540E\u751F\u6210 5 \u5206\u949F\u6709\u6548\u7684\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u7ED1\u5B9A\u4E8C\u7EF4\u7801\uFF0C\u5BF9\u65B9\u5FAE\u4FE1\u626B\u7801\u9501\u5B9A\u540E\u624D\u53EF\u5BF9\u8BDD\uFF0C\u964C\u751F\u4EBA\u96F6\u54CD\u5E94\u3002" : botUnconfigured ? `\u5C1A\u672A\u63A5\u5165\u300C${targetCh.name}\u300D\u3002\u53EA\u9700 1 \u6B21\u586B\u5165\u5F00\u653E\u5E73\u53F0\u51ED\u8BC1\u5F00\u542F\u672C\u673A\u957F\u8FDE\u63A5\uFF08\u514D\u516C\u7F51\u670D\u52A1\u5668\uFF09\uFF0C\u968F\u540E\u5373\u53EF\u4E3A\u5BF9\u8C61\u53D1\u914D\u5BF9\u7801\u6216\u7ED1\u5B9A\u7FA4\u804A\u3002` : bindMode === "group_allow" ? `\u4EC5\u5728\u6307\u5B9A\u7FA4\u804A/\u9891\u9053\u5185 @ ${targetCh.botName || "\u5206\u8EAB"} \u65F6\u624D\u4ECB\u5165\u6838\u6570\uFF1B\u82E5\u4F60\u672C\u4EBA 15 \u5206\u949F\u5185\u521A\u53D1\u8A00\u4F1A\u81EA\u52A8\u6536\u58F0\u3002` : "\u4FDD\u5B58\u540E\u5373\u523B\u751F\u6210\u552F\u4E00\u79C1\u804A\u914D\u5BF9\u53E3\u4EE4\uFF0C\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u8BE5\u53E3\u4EE4\u540E\u624D\u6B63\u5F0F\u7ED1\u5B9A\u767D\u540D\u5355\u3002"
           ),
           botUnconfigured && h2(
             "div",
@@ -5030,7 +5027,7 @@ function InviteModal({
         chId === "ch-web" && h2(
           "div",
           { className: "field-group" },
-          h2("label", { className: "field-label", htmlFor: "inviteUrlInput" }, "\u4E13\u5C5E\u514D\u88C5\u7F51\u9875\u94FE\u63A5\uFF08\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u95EE\uFF0C\u65E0\u6536\u8D39\u6B65\u9AA4\uFF09"),
+          h2("label", { className: "field-label", htmlFor: "inviteUrlInput" }, "\u4E13\u5C5E\u514D\u88C5\u7F51\u9875\u94FE\u63A5\uFF08\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u53EF\u63D0\u95EE\uFF09"),
           h2(
             "div",
             { className: "copy-row" },
@@ -5325,7 +5322,7 @@ function ChannelConfigModal({
               h2(
                 "div",
                 { className: "official-conn-head" },
-                h2("span", { className: "official-conn-title" }, "DSH 0.2.3 \u5B98\u65B9\u8FDE\u63A5\u5668\u4E00\u952E\u590D\u7528\uFF08\u63A8\u8350 \xB7 \u514D\u586B\u5BC6\u94A5\uFF09"),
+                h2("span", { className: "official-conn-title" }, "DSH \u5B98\u65B9\u8FDE\u63A5\u5668\u4E00\u952E\u590D\u7528\uFF08\u63A8\u8350 \xB7 \u514D\u586B\u5BC6\u94A5\uFF09"),
                 h2("span", {
                   className: channel.officialConnector?.connected ? "status-pill status-pill--ok" : "status-pill"
                 }, channel.officialConnector?.connected ? `\u5B98\u65B9\u5DF2\u767B\u5F55${channel.officialConnector.userName ? ` \xB7 ${channel.officialConnector.userName}` : ""}` : channel.officialConnector?.installed ? "\u5DF2\u88C5\u5F85\u6388\u6743" : "\u672A\u88C5\u5B98\u65B9\u63D2\u4EF6")
@@ -5333,7 +5330,7 @@ function ChannelConfigModal({
               h2(
                 "p",
                 { className: "official-conn-status" },
-                channel.officialConnector?.statusText || "\u53EF\u76F4\u63A5\u590D\u7528 DeepSeek Harness \u5B98\u65B9\u98DE\u4E66 / \u4F01\u5FAE\u8FDE\u63A5\u5668 OAuth\uFF0C\u65E0\u9700\u53E6\u884C\u521B\u5EFA\u5F00\u653E\u5E73\u53F0\u5BC6\u94A5\u3002"
+                channel.officialConnector?.statusText || "\u53EF\u76F4\u63A5\u590D\u7528 DSH \u5B98\u65B9\u98DE\u4E66 / \u4F01\u5FAE\u8FDE\u63A5\u5668\u6388\u6743\uFF0C\u65E0\u9700\u53E6\u884C\u521B\u5EFA\u5F00\u653E\u5E73\u53F0\u5BC6\u94A5\u3002"
               ),
               h2(
                 "div",
@@ -5460,7 +5457,7 @@ function ChannelConfigModal({
                 type: "password",
                 value: appSecret,
                 onChange: (e) => setAppSecret(e.target.value),
-                placeholder: channel.hasSecret ? "\u5DF2\u5B58\u4E8E\u672C\u673A 0600 \u51ED\u636E\u5E93\uFF0C\u5982\u9700\u66F4\u6362\u8BF7\u91CD\u586B" : activeGuide?.secretPh || "",
+                placeholder: channel.hasSecret ? "\u5DF2\u5B58\u4E8E\u672C\u673A\u79C1\u6709\u51ED\u636E\u6587\u4EF6\uFF0C\u5982\u9700\u66F4\u6362\u8BF7\u91CD\u586B" : activeGuide?.secretPh || "",
                 autoComplete: "off",
                 autoCorrect: "off",
                 autoCapitalize: "none",
@@ -5621,8 +5618,8 @@ function CallerPreviewModal({
         isPaused ? h2(
           "div",
           { className: "caller-preview-paused" },
-          h2("strong", null, "\u6682\u505C\u72B6\u6001\u53CB\u597D\u63D0\u793A\uFF08\u96F6\u6536\u8D39\u3001\u96F6\u5347\u7EA7\u5361\u70B9\uFF09\uFF1A"),
-          `\u300C${person?.name || "\u4F60\u597D"}\uFF0C${view?.dutyMode === "off" ? "\u5F53\u524D\u5DE5\u4F5C\u5206\u8EAB\u6682\u6B47\u503C\u73ED\uFF0C\u5DF2\u8BB0\u5F55\u6765\u8BBF\u63D0\u793A" : "\u5F53\u524D\u5206\u8EAB\u8BD5\u7528\u5DF2\u6682\u6B47\u6216\u5230\u671F"}\uFF0C\u8BF7\u76F4\u63A5\u4E0E\u9879\u76EE\u8D1F\u8D23\u4EBA\u8054\u7CFB\uFF0C\u65E0\u9700\u4EFB\u4F55\u4ED8\u8D39\u64CD\u4F5C\u3002\u300D`
+          h2("strong", null, "\u6682\u505C\u72B6\u6001\u63D0\u793A\uFF1A"),
+          `\u300C${person?.name || "\u4F60\u597D"}\uFF0C${view?.dutyMode === "off" ? "\u5F53\u524D\u5DE5\u4F5C\u5206\u8EAB\u6682\u6B47\u503C\u73ED\uFF0C\u5DF2\u8BB0\u5F55\u6765\u8BBF\u63D0\u793A" : "\u5F53\u524D\u5206\u8EAB\u8BD5\u7528\u5DF2\u6682\u6B47\u6216\u5230\u671F"}\uFF0C\u8BF7\u76F4\u63A5\u4E0E\u9879\u76EE\u8D1F\u8D23\u4EBA\u8054\u7CFB\u3002\u300D`
         ) : h2(
           "div",
           null,
@@ -5805,7 +5802,7 @@ function ProfileEditModal({ open, view, presets, scheme, busy, onClose, onSave, 
               },
               h2("option", { value: "shadow" }, "\u8BD5\u8DD1\u628A\u5173\uFF08\u5148\u62DF\u8349\u7A3F\u7ECF\u6211\u70B9\u5934\uFF09"),
               h2("option", { value: "live" }, "\u6B63\u5F0F\u503C\u73ED\uFF08\u767D\u540D\u5355\u76F4\u53D1\uFF0C\u6D89\u654F\u518D\u95EE\u6211\uFF09"),
-              h2("option", { value: "off" }, "\u6682\u505C\u5BF9\u5916\u503C\u73ED\uFF08\u5916\u90E8\u5165\u53E3\u4F18\u96C5\u544A\u4F11\uFF09")
+              h2("option", { value: "off" }, "\u6682\u505C\u5BF9\u5916\u503C\u73ED\uFF08\u6240\u6709\u5916\u90E8\u5165\u53E3\u9759\u9ED8\uFF09")
             )
           )
         ),
@@ -6076,11 +6073,6 @@ function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }) {
           `1. ${target.item.personName} \u7684\u539F\u95EE\uFF1A\u300C${target.item.question}\u300D`,
           h2("br"),
           "2. \u5206\u8EAB\u5DF2\u62E6\u622A\u7684\u654F\u611F\u70B9\u4E0E\u63D0\u524D\u7B97\u597D\u7684\u8131\u654F\u6C47\u603B\u65B9\u6848\u3002"
-        ),
-        h2(
-          "p",
-          { style: { margin: 0, fontSize: "0.8125rem", color: "var(--text-secondary)" } },
-          "\u70B9\u51FB\u300C\u5E26\u4E0A\u4E0B\u6587\u6253\u5F00\u65B0\u5BF9\u8BDD\u300D\u4F1A\u62C9\u8D77\u4E00\u6761\u5BBF\u4E3B\u72EC\u7ACB\u5DE5\u4F5C\u533A\u4F1A\u8BDD\uFF0C\u81EA\u52A8\u5E26\u597D\u5BF9\u65B9\u539F\u95EE\u4E0E\u4E0A\u4E0B\u6587\uFF0C\u65E0\u9700\u91CD\u8FF0\u80CC\u666F\u3002"
         )
       ),
       h2(
@@ -6337,7 +6329,7 @@ function OnboardScene({
       h3(
         "div",
         { id: "onboardEyebrow", className: "eyebrow" },
-        isMountMode ? "\u4E3B\u5206\u8EAB\u6269\u5C55 \xB7 \u63A5\u5165\u65B0\u9879\u76EE\u80FD\u529B" : "AI \u5206\u8EAB \xB7 \u521D\u6B21\u542F\u7528"
+        isMountMode ? "\u4E3B\u5206\u8EAB\u6269\u5C55" : "AI \u5206\u8EAB \xB7 \u521D\u6B21\u542F\u7528"
       ),
       h3(
         "h1",
@@ -6751,14 +6743,14 @@ function DeskScene({
                   h3(
                     "div",
                     { key: "b", style: { marginTop: "0.125rem", color: "var(--text-secondary)" } },
-                    `\u628A\u5173\u6863\u4F4D\uFF1A${dutyLabel}\uFF08\u7531 AI \u6839\u636E\u9879\u76EE\u5185\u5BB9\u521D\u6B65\u62DF\u5B9A\uFF0C\u968F\u65F6\u53EF\u5728\u6B64\u5957\u7528\u8BED\u6C14\u6A21\u677F\u6216\u6539\u5B57\uFF09`
+                    `\u628A\u5173\u6863\u4F4D\uFF1A${dutyLabel}`
                   )
                 ] : [
                   h3("div", { key: "a" }, h3("strong", null, "\u5BF9\u5916\u540D\u7247\uFF1A"), "\u5C1A\u672A\u751F\u6210\uFF0C\u7B49\u5F85\u9879\u76EE\u63D0\u70BC\u7B2C 4 \u6B65\u8BFB\u53D6\u5B8C\u6210\u540E\u7531 AI \u81EA\u52A8\u62DF\u7A3F\u3002"),
                   h3(
                     "div",
                     { key: "b", style: { marginTop: "0.125rem", color: "var(--text-secondary)" } },
-                    "\u73B0\u5728\u5148\u4E0D\u5FC5\u76F2\u586B\uFF1B\u5982\u6709\u660E\u786E\u504F\u597D\uFF0C\u4E5F\u53EF\u70B9\u53F3\u4FA7\u63D0\u524D\u624B\u5199\u9884\u8BBE\u3002"
+                    "\u5982\u9700\u81EA\u5B9A\u4E49\uFF0C\u53EF\u70B9\u53F3\u4FA7\u63D0\u524D\u586B\u5199\u3002"
                   )
                 ]
               ),
@@ -7140,7 +7132,6 @@ function DeskScene({
               h3(
                 "div",
                 { className: "section-title-wrap" },
-                h3("span", { className: "section-index" }, "01"),
                 h3("h2", { className: "section-title" }, "\u9700\u8981\u4F60\u62FF\u4E3B\u610F")
               ),
               h3(
@@ -7166,7 +7157,6 @@ function DeskScene({
                 const isRawOpen = expandedRawId === item.id;
                 const pillClass = item.tone === "danger" ? "status-pill status-pill--danger" : "status-pill";
                 const canOpenPerson = Boolean(item.personId && people.some((p) => p.id === item.personId));
-                const idxLabel = String(idx + 1).padStart(2, "0");
                 const gistLabel = item.tone === "danger" ? "\u66FF\u4EE3\u65B9\u6848" : "\u62DF\u56DE\u8981\u70B9";
                 return h3(
                   "article",
@@ -7182,7 +7172,6 @@ function DeskScene({
                     h3(
                       "div",
                       { className: "brief-meta-left" },
-                      h3("span", { className: "brief-idx" }, idxLabel),
                       item.shortCode && h3("span", { className: "status-pill status-pill--muted", style: { fontFamily: "var(--font-mono)" } }, `#${item.shortCode}`),
                       canOpenPerson ? h3("button", { type: "button", className: "who-link", onClick: () => onOpenPersonDrawer(item.personId) }, item.personName) : h3("span", { className: "brief-who-static" }, item.personName),
                       h3("span", null, `\xB7 ${item.channel}`)
@@ -7326,7 +7315,7 @@ function DeskScene({
               "div",
               { className: "rail-metric" },
               h3("span", { className: "rail-metric-num" }, `${activePeople.length} \u4EBA`),
-              h3("span", { className: "rail-metric-label" }, "\u6B63\u5728\u670D\u52A1")
+              h3("span", { className: "rail-metric-label" }, "\u542F\u7528\u4EBA\u6570")
             ),
             h3(
               "div",
@@ -7383,7 +7372,6 @@ function DeskScene({
             h3(
               "div",
               { className: "section-title-wrap" },
-              h3("span", { className: "section-index" }, "02"),
               h3("h2", { className: "section-title" }, "\u4ECA\u5929\u5DF2\u5E2E\u4F60\u63A5\u4F4F")
             ),
             h3("span", { id: "deliveriesCountMeta", className: "section-meta" }, `${deliveries.length} \u6761`)
@@ -7722,12 +7710,7 @@ function CapsScene({
         h3(
           "div",
           null,
-          h3("h2", { className: "section-title", style: { margin: 0 } }, "\u5DF2\u63A5\u5165\u7684\u9879\u76EE\u80FD\u529B\u6E90"),
-          h3(
-            "div",
-            { className: "section-meta", style: { marginTop: "0.1875rem" } },
-            "\u5E73\u65F6\u53EA\u6838\u5BF9\u672C\u5730\u6587\u4EF6\u4FEE\u6539\u6807\u8BB0\uFF08\u4E0D\u6D88\u8017\u6A21\u578B\u989D\u5EA6\uFF0C\u7EDD\u4E0D\u64C5\u81EA\u6539\u52A8\u5DF2\u6709\u53E3\u5F84\uFF09"
-          )
+          h3("h2", { className: "section-title", style: { margin: 0 } }, "\u5DF2\u63A5\u5165\u7684\u9879\u76EE\u80FD\u529B\u6E90")
         ),
         h3(
           "div",
@@ -7843,7 +7826,6 @@ function CapsScene({
         h3(
           "div",
           { className: "section-title-wrap" },
-          h3("span", { className: "section-index" }, "01"),
           h3("h2", { className: "section-title" }, "\u5206\u8EAB\u5177\u5907\u7684\u80FD\u529B")
         ),
         h3(
@@ -7961,7 +7943,6 @@ function CapsScene({
         h3(
           "div",
           { className: "section-title-wrap" },
-          h3("span", { className: "section-index" }, "02"),
           h3("h2", { className: "section-title" }, "\u5E72\u6D3B\u89C4\u77E9\u4E0E\u62E6\u622A\u7EA2\u7EBF")
         ),
         h3("span", { id: "rulesCountMeta", className: "section-meta" }, `${rules.length} \u6761\u6B63\u5728\u751F\u6548`)
@@ -8009,7 +7990,7 @@ function CapsScene({
             h3(
               "div",
               { style: { fontSize: "0.78125rem", color: "var(--text-secondary)", marginTop: "0.125rem" } },
-              "\u6709\u4EBA\u89E6\u53D1\u7EA2\u7EBF\u6216\u5F85\u5BA1\u6838\u8349\u7A3F\u65F6\u63A8 #\u7F16\u53F7 \u7ED9\u4F60\uFF0C\u79C1\u4FE1\u56DE\u300C\u6279\u51C6 #\u7801\u300D\u6216\u300C\u6539 #\u7801\uFF1A\u5185\u5BB9\u300D\u8FDC\u7A0B\u79D2\u6279"
+              "\u6709\u4EBA\u89E6\u53D1\u7EA2\u7EBF\u6216\u5F85\u5BA1\u6838\u8349\u7A3F\u65F6\u63A8 #\u7F16\u53F7 \u7ED9\u4F60\uFF0C\u79C1\u4FE1\u56DE\u300C\u6279\u51C6 #\u7801\u300D\u6216\u300C\u6539 #\u7801\uFF1A\u5185\u5BB9\u300D\u8FDC\u7A0B\u5BA1\u6279"
             )
           ),
           h3(
@@ -8212,7 +8193,6 @@ function CapsScene({
         h3(
           "div",
           { className: "section-title-wrap" },
-          h3("span", { className: "section-index" }, "03"),
           h3("h2", { className: "section-title" }, "\u5916\u90E8\u6C9F\u901A\u5165\u53E3")
         ),
         h3("span", { className: "section-meta" }, "\u76F4\u63A5\u590D\u7528\u672C\u673A\u5DF2\u6709\u804A\u5929\u901A\u9053\uFF0C\u5E76\u914D\u514D\u88C5\u8BD5\u8DD1\u7F51\u9875")
@@ -8254,7 +8234,7 @@ function CapsScene({
             h3(
               "div",
               { className: "cap-meta" },
-              h3("span", null, ch.configured ? ch.enabled ? ch.status : "\u5DF2\u5173\u95ED\uFF1A\u6682\u505C\u4ECE\u6B64\u5165\u53E3\u6536\u53D1\u6D88\u606F" : ch.officialConnector?.connected ? ch.officialConnector.statusText || "\u68C0\u6D4B\u5230 DSH \u5B98\u65B9\u63D2\u4EF6\u5DF2\u767B\u5F55\uFF0C\u53EF\u514D\u586B\u5BC6\u94A5\u4E00\u952E\u590D\u7528" : "\u5F85\u914D\u7F6E\uFF1A\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u914D\u7F6E\u540E\u672C\u673A\u76F4\u8FDE"),
+              h3("span", null, ch.configured ? ch.enabled ? ch.status : "\u5DF2\u5173\u95ED\uFF1A\u6682\u505C\u4ECE\u6B64\u5165\u53E3\u6536\u53D1\u6D88\u606F" : ch.officialConnector?.connected ? ch.officialConnector.statusText || "\u68C0\u6D4B\u5230 DSH \u5B98\u65B9\u63D2\u4EF6\u5DF2\u767B\u5F55\uFF0C\u53EF\u514D\u586B\u5BC6\u94A5\u4E00\u952E\u590D\u7528" : "\u5C1A\u672A\u914D\u7F6E\u51ED\u636E"),
               ch.botName && ch.configured && h3("span", null, `\u7FA4\u5185\u663E\u793A\uFF1A${ch.botName}${ch.appIdHint ? ` (${ch.appIdHint})` : ""}`)
             ),
             h3(
@@ -8283,8 +8263,7 @@ function CapsScene({
         h3(
           "div",
           { className: "section-title-wrap" },
-          h3("span", { className: "section-index" }, "04"),
-          h3("h2", { className: "section-title" }, "\u516C\u5F00\u626B\u7801\u771F\u4F53\u9A8C\u5927\u5385\uFF08/try\uFF09")
+          h3("h2", { className: "section-title" }, "\u516C\u5F00\u4F53\u9A8C\u5927\u5385\uFF08/try\uFF09")
         ),
         h3(
           "div",
@@ -8304,11 +8283,11 @@ function CapsScene({
           h3(
             "div",
             null,
-            h3("div", { style: { fontWeight: 600, color: "var(--text)" } }, "\u542F\u7528\u516C\u5F00\u626B\u7801\u4F53\u9A8C\u5927\u5385\uFF08\u533F\u540D Cookie \u4F1A\u8BDD\u9694\u79BB\uFF09"),
+            h3("div", { style: { fontWeight: 600, color: "var(--text)" } }, "\u5BF9\u5916\u5F00\u653E\u4F53\u9A8C\uFF08\u533F\u540D\u72EC\u7ACB\u4F1A\u8BDD\uFF09"),
             h3(
               "div",
               { style: { fontSize: "0.78125rem", color: "var(--text-secondary)", marginTop: "0.125rem" } },
-              "\u6BCF\u4F4D\u626B\u7801\u8BBF\u5BA2\u83B7\u72EC\u7ACB\u9694\u79BB\u4F1A\u8BDD\u4E0E\u6BCF\u65E5\u9650\u989D\uFF1BFail-Closed \u9ED8\u8BA4\u5168\u4E0D\u66B4\u9732\uFF0C\u672A\u52FE\u9009\u7684\u79C1\u6709\u9879\u76EE\u7269\u7406\u4E0D\u53EF\u89C1\u3002"
+              "\u6BCF\u4F4D\u626B\u7801\u8BBF\u5BA2\u83B7\u72EC\u7ACB\u4F1A\u8BDD\u4E0E\u6BCF\u65E5\u9650\u989D\uFF1B\u9ED8\u8BA4\u4E0D\u516C\u5F00\u4EFB\u4F55\u9879\u76EE\uFF0C\u672A\u52FE\u9009\u7684\u79C1\u6709\u5DE5\u4F5C\u533A\u4E0D\u53EF\u89C1\u3002"
             )
           ),
           h3(
@@ -8407,7 +8386,7 @@ function CapsScene({
             h3(
               "div",
               { className: "public-lobby-field" },
-              h3("span", { className: "public-lobby-label" }, "\u52FE\u9009\u5F00\u653E\u7ED9\u516C\u5F00\u626B\u7801\u8BBF\u5BA2\u7684\u53EA\u8BFB\u80FD\u529B\uFF08\u9ED8\u8BA4\u5168\u4E0D\u52FE\u9009 \xB7 \u7269\u7406\u9694\u79BB\u79C1\u5BC6\u9879\u76EE\uFF09"),
+              h3("span", { className: "public-lobby-label" }, "\u5F00\u653E\u7ED9\u8BBF\u5BA2\u7684\u53EA\u8BFB\u80FD\u529B"),
               capabilities.length === 0 ? h3("div", { style: { fontSize: "0.8125rem", color: "var(--text-muted)" } }, "\u8BF7\u5148\u63D0\u70BC\u81F3\u5C11\u4E00\u4E2A\u516C\u5F00\u793A\u4F8B\u6216\u8131\u654F\u5DE5\u4F5C\u533A\u80FD\u529B\u5305") : h3(
                 "div",
                 { id: "publicLobbyCapList", className: "public-lobby-caps" },
@@ -8632,7 +8611,7 @@ function TwinStatusToolView(props) {
       h4("span", { className: "tw-tv-chip" }, `\u5DF2\u6302\u8F7D\u9879\u76EE ${projects.length}`),
       h4("span", { className: "tw-tv-chip" }, `\u5728\u7EBF\u901A\u9053 ${connectedChannels.length}/${channels.length}`),
       h4("span", { className: "tw-tv-chip" }, `\u5F85\u62CD\u677F ${data.pendingCount ?? 0}`),
-      h4("span", { className: "tw-tv-chip" }, data.fullBloodAvailable ? "\u6EE1\u8840 DSH \u9694\u79BB\u5185\u6838\u5C31\u7EEA" : "\u79BB\u7EBF\u89C4\u5219\u515C\u5E95")
+      h4("span", { className: "tw-tv-chip" }, data.fullBloodAvailable ? "\u72EC\u7ACB\u53EA\u8BFB Agent \u5C31\u7EEA" : "\u79BB\u7EBF\u89C4\u5219\u515C\u5E95")
     ),
     data.selfTestResult?.answer && h4(
       "div",
@@ -8694,7 +8673,7 @@ function TwinPublishToolView(props) {
       h4("span", { className: "tw-tv-chip" }, `\u53EA\u8BFB\u6587\u6863 ${proj.docCount ?? 0}`),
       h4("span", { className: "tw-tv-chip" }, `\u5C4F\u853D\u79C1\u5BC6 ${proj.blockedSecretCount ?? 0}`),
       h4("span", { className: "tw-tv-chip" }, `\u62E6\u622A\u5199\u811A\u672C ${proj.blockedWriteScriptCount ?? 0}`),
-      data.feishuChannel?.connectionMode === "official_cli" && h4("span", { className: "tw-tv-chip tw-tv-chip--accent" }, "0.2.3 \u5B98\u65B9\u98DE\u4E66\u5DF2\u8FDE\u901A")
+      data.feishuChannel?.connectionMode === "official_cli" && h4("span", { className: "tw-tv-chip tw-tv-chip--accent" }, "DSH \u5B98\u65B9\u98DE\u4E66\u5DF2\u8FDE\u901A")
     ),
     caps.length > 0 && h4(
       "div",
@@ -8766,7 +8745,7 @@ function TwinGrantToolView(props) {
         onClick: () => copyToClipboard(data.pairCode, (msg) => setCopyTip(msg))
       }, "\u590D\u5236\u914D\u5BF9\u7801")
     ),
-    data.qrAvailable && h4("p", { className: "tw-tv-muted" }, "\u5DF2\u751F\u6210 5 \u5206\u949F\u4E13\u5C5E\u5FAE\u4FE1 iLink \u626B\u7801\u51ED\u8BC1\uFF0C\u53EF\u5728\u5DE6\u4FA7\u300CAI \u5206\u8EAB -> \u670D\u52A1\u5BF9\u8C61\u300D\u5C55\u5F00\u626B\u7801\u7ED1\u5B9A\u3002"),
+    data.qrAvailable && h4("p", { className: "tw-tv-muted" }, "\u5DF2\u751F\u6210 5 \u5206\u949F\u4E2A\u4EBA\u5FAE\u4FE1\u626B\u7801\u51ED\u8BC1\uFF0C\u53EF\u5728\u5DE6\u4FA7\u300CAI \u5206\u8EAB -> \u670D\u52A1\u5BF9\u8C61\u300D\u5C55\u5F00\u626B\u7801\u7ED1\u5B9A\u3002"),
     copyTip && h4("div", { className: "tw-tv-tip", role: "status" }, copyTip)
   );
 }
