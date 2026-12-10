@@ -203,7 +203,7 @@ export function OnboardScene({
 
   return h('section', { id: 'viewOnboard', className: 'tw-container tw-container--narrow' },
     h('div', { className: 'onboard-wrap' },
-      h('div', { id: 'onboardEyebrow', className: 'eyebrow' },
+      h('div', { id: 'onboardEyebrow', className: 'onboard-label' },
         isMountMode ? '主分身扩展' : 'AI 分身 · 初次启用'
       ),
       h('h1', { id: 'onboardTitle', className: 'serif-h1' },

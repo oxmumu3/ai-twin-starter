@@ -28,6 +28,12 @@ dialog.tw-dlg,
   --primary-btn: #1b2228;
   --primary-btn-hover: #2c3740;
   --primary-btn-text: #ffffff;
+  --on-color: var(--dsw-alias-label-on-color, #ffffff);
+  --qr-surface: #ffffff;
+  --avatar-amber-ink: #874b0d;
+  --avatar-terra-ink: #932e24;
+  --avatar-sage-ink: #205241;
+  --avatar-slate-ink: #46505a;
   --amber: #945512;
   --amber-soft: rgba(148, 85, 18, 0.1);
   --amber-line: rgba(148, 85, 18, 0.28);
@@ -59,6 +65,9 @@ dialog.tw-dlg,
 .tw-root[data-tw-scheme="dark"],
 dialog.tw-dlg[data-tw-scheme="dark"],
 .tw-tv-card[data-tw-scheme="dark"],
+body[data-ds-dark-theme] .tw-root,
+body[data-ds-dark-theme] dialog.tw-dlg,
+body[data-ds-dark-theme] .tw-tv-card,
 :is(.dark, [data-theme="dark"], [data-color-scheme="dark"]) .tw-root,
 :is(.dark, [data-theme="dark"], [data-color-scheme="dark"]) dialog.tw-dlg,
 :is(.dark, [data-theme="dark"], [data-color-scheme="dark"]) .tw-tv-card {
@@ -78,6 +87,12 @@ dialog.tw-dlg[data-tw-scheme="dark"],
   --primary-btn: #eceee9;
   --primary-btn-hover: #ffffff;
   --primary-btn-text: #14171c;
+  --on-color: var(--dsw-alias-label-on-color, #ffffff);
+  --qr-surface: #ffffff;
+  --avatar-amber-ink: #f0ba73;
+  --avatar-terra-ink: #f39a90;
+  --avatar-sage-ink: #7cd4aa;
+  --avatar-slate-ink: #c9cfd4;
   --amber: #e2a252;
   --amber-soft: rgba(226, 162, 82, 0.15);
   --amber-line: rgba(226, 162, 82, 0.34);
@@ -222,6 +237,7 @@ dialog.tw-dlg h3 {
   gap: 0.375rem;
   padding: 0.1875rem 0.5625rem;
   border-radius: 999px;
+  corner-shape: round;
   border: 1px solid var(--amber-line);
   background: var(--amber-soft);
   color: var(--amber);
@@ -250,6 +266,7 @@ dialog.tw-dlg h3 {
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   flex-shrink: 0;
 }
@@ -350,6 +367,7 @@ dialog.tw-dlg h3 {
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--text-muted);
   flex-shrink: 0;
 }
@@ -561,7 +579,7 @@ dialog.tw-dlg .visually-hidden {
   padding: 1.25rem 0 0.75rem;
 }
 
-.tw-root .eyebrow {
+.tw-root .onboard-label {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
@@ -750,6 +768,7 @@ dialog.tw-dlg .visually-hidden {
   width: 1.375rem;
   height: 1.375rem;
   border-radius: 50%;
+  corner-shape: round;
   border: 1.5px solid var(--line-strong);
   background: var(--surface);
   color: var(--text-muted);
@@ -766,7 +785,7 @@ dialog.tw-dlg .visually-hidden {
 .tw-root .extract-step[data-step-state="done"] .extract-step-mark {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-color);
 }
 
 .tw-root .extract-step[data-step-state="running"] .extract-step-mark {
@@ -931,6 +950,7 @@ dialog.tw-dlg .persona-mini-btn {
   font-size: 0.75rem;
   padding: 0.25rem 0.625rem;
   border-radius: 999px;
+  corner-shape: round;
   transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
@@ -1189,6 +1209,7 @@ dialog.tw-dlg .launch-muted-note {
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--accent);
   flex-shrink: 0;
 }
@@ -1598,6 +1619,7 @@ dialog.tw-dlg .text-link-btn:hover {
   width: 0.375rem;
   height: 0.375rem;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--accent);
   margin-top: 0.4375rem;
 }
@@ -1750,6 +1772,7 @@ dialog.tw-dlg .avatar {
   padding: 0 0.375rem;
   aspect-ratio: 1;
   border-radius: 50%;
+  corner-shape: round;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1763,49 +1786,45 @@ dialog.tw-dlg .avatar {
 .tw-root .avatar[data-avatar-tone="amber"],
 dialog.tw-dlg .avatar[data-avatar-tone="amber"] {
   background: rgba(148, 85, 18, 0.14);
-  color: #874b0d;
+  color: var(--avatar-amber-ink);
 }
 
 .tw-root .avatar[data-avatar-tone="terra"],
 dialog.tw-dlg .avatar[data-avatar-tone="terra"] {
   background: rgba(166, 52, 41, 0.13);
-  color: #932e24;
+  color: var(--avatar-terra-ink);
 }
 
 .tw-root .avatar[data-avatar-tone="sage"],
 dialog.tw-dlg .avatar[data-avatar-tone="sage"] {
   background: rgba(36, 89, 71, 0.14);
-  color: #205241;
+  color: var(--avatar-sage-ink);
 }
 
 .tw-root .avatar[data-avatar-tone="slate"],
 dialog.tw-dlg .avatar[data-avatar-tone="slate"] {
   background: rgba(79, 89, 99, 0.14);
-  color: #46505a;
+  color: var(--avatar-slate-ink);
 }
 
 .tw-root[data-tw-scheme="dark"] .avatar[data-avatar-tone="amber"],
 dialog.tw-dlg[data-tw-scheme="dark"] .avatar[data-avatar-tone="amber"] {
   background: rgba(226, 162, 82, 0.2);
-  color: #f0ba73;
 }
 
 .tw-root[data-tw-scheme="dark"] .avatar[data-avatar-tone="terra"],
 dialog.tw-dlg[data-tw-scheme="dark"] .avatar[data-avatar-tone="terra"] {
   background: rgba(234, 120, 108, 0.2);
-  color: #f39a90;
 }
 
 .tw-root[data-tw-scheme="dark"] .avatar[data-avatar-tone="sage"],
 dialog.tw-dlg[data-tw-scheme="dark"] .avatar[data-avatar-tone="sage"] {
   background: rgba(88, 180, 137, 0.2);
-  color: #7cd4aa;
 }
 
 .tw-root[data-tw-scheme="dark"] .avatar[data-avatar-tone="slate"],
 dialog.tw-dlg[data-tw-scheme="dark"] .avatar[data-avatar-tone="slate"] {
   background: rgba(178, 184, 190, 0.18);
-  color: #c9cfd4;
 }
 
 .tw-root .person-name-row {
@@ -1897,6 +1916,7 @@ dialog.tw-dlg .switch-track {
   width: 2.25rem;
   height: 1.25rem;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--line-strong);
   position: relative;
   transition: background 0.18s ease;
@@ -1911,7 +1931,8 @@ dialog.tw-dlg .switch-track::after {
   width: 1rem;
   height: 1rem;
   border-radius: 50%;
-  background: #ffffff;
+  corner-shape: round;
+  background: var(--on-color);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
   transition: transform 0.18s ease;
 }
@@ -2181,6 +2202,8 @@ dialog.tw-dlg .inline-add-row {
 
 /* Native <dialog> & Top-Layer Animations (following modern-web-guidance) */
 dialog.tw-dlg {
+  container-type: inline-size;
+  container-name: twdlg;
   margin: auto;
   padding: 0;
   width: min(35rem, calc(100vw - 1.5rem));
@@ -2462,6 +2485,7 @@ dialog.tw-dlg .chat-sys-note {
   background: var(--surface-subtle);
   border: 1px solid var(--line);
   border-radius: 999px;
+  corner-shape: round;
   padding: 0.1875rem 0.75rem;
   text-align: center;
   text-wrap: pretty;
@@ -2779,7 +2803,7 @@ dialog.tw-dlg .invite-qr-svg {
   height: 9rem;
   padding: 0.5rem;
   border-radius: var(--radius-sm);
-  background: #ffffff;
+  background: var(--qr-surface);
   border: 1px solid var(--line);
   flex-shrink: 0;
   display: flex;
@@ -3031,22 +3055,8 @@ dialog.tw-dlg .tech-details p {
   pointer-events: none;
 }
 
-/* Container-query responsive layout + safe fallback */
-@media (min-width: 56rem) {
-  .tw-root .desk-grid {
-    grid-template-columns: minmax(0, 1.68fr) minmax(17.5rem, 0.92fr);
-    gap: 0 3.25rem;
-  }
-}
-
+/* Container-query responsive layout */
 @supports (container-type: inline-size) {
-  @media (min-width: 56rem) {
-    .tw-root .desk-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2.25rem;
-    }
-  }
-
   @container tw (min-width: 56rem) {
     .tw-root .desk-grid {
       grid-template-columns: minmax(0, 1.68fr) minmax(17.5rem, 0.92fr);
@@ -3177,7 +3187,7 @@ dialog.tw-dlg .tech-details p {
   }
 }
 
-@media (max-width: 40rem) {
+@container twdlg (max-width: 40rem) {
   dialog.tw-dlg .drawer-head,
   dialog.tw-dlg .drawer-chat,
   dialog.tw-dlg .drawer-meta {
@@ -3287,6 +3297,7 @@ dialog.tw-dlg .official-conn-status {
   align-items: center;
   padding: 0.1875rem 0.5625rem;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 0.75rem;
   font-weight: 600;
   border: 1px solid var(--line);
@@ -3634,7 +3645,7 @@ dialog.tw-dlg .official-conn-status {
   height: 9.5rem;
   padding: 0.4375rem;
   border-radius: var(--radius-sm);
-  background: #ffffff;
+  background: var(--qr-surface);
   border: 1px solid var(--line);
   display: flex;
   align-items: center;
