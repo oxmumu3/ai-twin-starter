@@ -8,7 +8,6 @@ import { ensureTwinStyles } from './styles.js';
 import {
   BrandUserIcon,
   TwinNavIcon,
-  copyToClipboard,
   detectHostDarkMode,
   fetchTwinView,
   optService,
@@ -69,6 +68,7 @@ function TwinWorkbenchRoot({ ctx }) {
   const [deltaProjectId, setDeltaProjectId] = useState('');
   const [traceItemId, setTraceItemId] = useState('');
   const [handoffTarget, setHandoffTarget] = useState(null);
+  const [handoffError, setHandoffError] = useState('');
   const [confirmSpec, setConfirmSpec] = useState(null);
 
   const showToast = useCallback(msg => {
@@ -174,44 +174,37 @@ function TwinWorkbenchRoot({ ctx }) {
       draftPrompt = `请接手处理访客「${a.personName}」的问题并起草回复：\n原问：${a.question}\n当前依据线索：${a.basisHint || '需核对最新项目材料'}`;
     }
 
+    if (busy) return;
+    setBusy(true);
+    setHandoffError('');
+    let ref;
     try {
+      const sessions = optService(ctx, 'sessions');
       const firstWs = wsReg?.list?.()?.[0];
-      if (uiWs && typeof uiWs.startSession === 'function') {
-        const session = await uiWs.startSession(firstWs ? { workspaceId: firstWs.id } : {});
-        if (session?.id && typeof uiWs.requestDraftInitialization === 'function') {
-          await uiWs.requestDraftInitialization(session.id, { prompt: draftPrompt });
-        } else if (session?.id && typeof uiWs.openSession === 'function') {
-          await uiWs.openSession(session.id);
-        }
-        if (target.kind === 'approval') {
-          await handleAction('dismiss_approval', { approvalId: target.item.id });
-        }
-        setHandoffTarget(null);
-        setDrawerPersonId('');
-        layout?.selectPanel?.(null);
-        showToast('已转至你的独立工作区会话继续处理');
-        return;
+      if (!sessions?.retain || !uiWs?.openSession || (!sessions.create && !uiWs.startSession)) {
+        throw new Error('当前工作区无法带入草稿，请留在服务台处理');
       }
-      if (uiWs && typeof uiWs.openWorkspace === 'function' && firstWs) {
-        await uiWs.openWorkspace(firstWs.id);
-        await copyToClipboard(draftPrompt);
-        if (target.kind === 'approval') {
-          await handleAction('dismiss_approval', { approvalId: target.item.id });
-        }
-        setHandoffTarget(null);
-        setDrawerPersonId('');
-        layout?.selectPanel?.(null);
-        showToast('已打开工作区对话并将背景信息复制到剪贴板');
-        return;
-      }
+      const opts = firstWs?.id ? { workspaceId: firstWs.id } : {};
+      const session = sessions.create ? await sessions.create(opts) : await uiWs.startSession(opts);
+      const id = typeof session === 'string' ? session : session?.value?.sessionId || session?.sessionId || session?.id;
+      if (!id) throw new Error('未能创建工作区会话，请重试');
+      ref = sessions.retain(id, { source: 'controllerOperation' });
+      await ref.ready;
+      const input = optService(ctx, 'conversation')?.input || optService(ref.binding?.ctx, 'conversation')?.input;
+      const result = await input?.requestDraftInitialization?.(ref.binding, { prompt: draftPrompt, whenDraftExists: 'keep' });
+      if (result !== 'applied') throw new Error('未能带入背景，原内容已保留');
+      if (await uiWs.openSession(id) === false) throw new Error('未能打开对话，原内容已保留');
+      await layout?.selectPanel?.(null);
+      setHandoffTarget(null);
+      setDrawerPersonId('');
+      showToast('背景已填入草稿，请检查后发送');
     } catch (err) {
-      setErrorMsg(err?.message || '转交宿主工作区会话失败');
-      return;
+      setHandoffError(err?.message || '未能打开工作区会话，请重试');
+    } finally {
+      if (ref?.release) ref.release();
+      else ref?.dispose?.();
+      setBusy(false);
     }
-
-    await copyToClipboard(draftPrompt);
-    setHandoffTarget(null);
-    showToast('已复制背景提示词到剪贴板，可在工作区新对话中直接粘贴继续');
   }
 
   const view = payload?.view || null;
@@ -570,7 +563,8 @@ function TwinWorkbenchRoot({ ctx }) {
       target: handoffTarget,
       scheme,
       busy,
-      onClose: () => setHandoffTarget(null),
+      error: handoffError,
+      onClose: () => { setHandoffTarget(null); setHandoffError(''); },
       onConfirmHandoff: handleHandoffConfirm
     }),
 

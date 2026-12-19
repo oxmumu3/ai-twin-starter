@@ -206,3 +206,75 @@ test('interactive 4-step progressive extraction (step 1 -> fastForward -> comple
 
   engine.dispose();
 });
+
+test('approval preserves edited replies on rejection or uncertainty and never resends on stale attempts', async t => {
+  for (const scenario of ['accepted', 'rejected', 'missing', 'timeout', 'no-receipt', 'archived', 'saved-thread-failed']) {
+    const state = { approvals: [{ id: 'pending', shortCode: 'FREE', personId: 'caller', personName: '访客', channel: '飞书', question: '演练提问', draft: '原稿', ...(scenario === 'archived' ? {isPublicLobby:true, visitorId:'guest'} : {}) }],
+      rules: [], people: scenario === 'missing' ? [] : [{id:'caller', servedCount:0}], deliveries:[] }
+    let calls = 0, turns = 0, reviewed = 0
+    const store = { getState: () => state, updateState: async fn => fn(state),
+      appendVisitorTurn: async () => { reviewed++ },
+      appendCallerTurn: async () => { if (scenario === 'saved-thread-failed') throw Error('disk full'); turns++ } }
+    const options = { store, logger:{warn(){}}, onDispatchOutbound: async () => {
+      calls++
+      if (scenario === 'timeout') throw Error('network timeout')
+      if (scenario === 'no-receipt') return undefined
+      return {delivered:scenario !== 'rejected' || calls > 1}
+    } }
+    const engine = createTwinEngine(options)
+    t.after(() => engine.dispose())
+    const res = await engine.approveDraft('pending','新草稿')
+    if (scenario === 'accepted' || scenario === 'archived') {
+      assert.equal(res.ok, true)
+      assert.equal(state.approvals.length, 0)
+      assert.equal(state.deliveries.length, 1)
+      assert.equal(calls, scenario === 'accepted' ? 1 : 0)
+      assert.equal(turns, calls)
+      assert.equal(reviewed, 1-calls)
+      assert.doesNotMatch(res.statusLabel, /已送达|已读/)
+      continue
+    }
+    assert.equal(res.ok, false, scenario)
+    assert.equal(res.dispatchState, ['rejected', 'missing'].includes(scenario) ? 'failed' : 'unknown')
+    assert.equal(state.approvals[0].draft, '新草稿')
+    assert.equal(state.approvals[0].dispatchState, res.dispatchState)
+    assert.equal(state.deliveries.length, 0)
+    assert.equal(turns, 0)
+    assert.equal(state.people[0]?.servedCount || 0, 0)
+    const count = calls
+    const restarted = createTwinEngine(options)
+    t.after(() => restarted.dispose())
+    for (const kind of ['approve','edit','rule']) {
+      const msg = await restarted.resolveRemoteOwnerCommand({kind,code:'FREE',text:'另一个内容'})
+      assert.doesNotMatch(msg, /已回复|已拍板发出|已按你的修改发出/)
+    }
+    assert.deepEqual(state.rules,[])
+    assert.equal(calls,count)
+    assert.equal(state.approvals[0].draft,'新草稿')
+    if (scenario === 'rejected') {
+      const attemptId = state.approvals[0].attemptId
+      const retry = await restarted.approveDraft('pending', null, {retryAttemptId:attemptId})
+      assert.equal(retry.ok,true)
+      assert.equal(calls,2)
+      assert.equal(turns,1)
+    }
+  }
+})
+
+test('double approval and dismiss while dispatching cannot erase or duplicate the pending reply', async t => {
+  let release, calls=0
+  const state = {approvals:[{id:'x',personId:'a',draft:'answer',channel:'飞书'}],people:[{id:'a'}],deliveries:[]}
+  const store = {getState:()=>state,updateState:async fn=>fn(state),appendCallerTurn:async()=>{}}
+  const engine = createTwinEngine({store,onDispatchOutbound:()=>new Promise(resolve=>{calls++;release=resolve})})
+  t.after(()=>engine.dispose())
+  const first=engine.approveDraft('x')
+  await new Promise(resolve=>setImmediate(resolve))
+  const second=await engine.approveDraft('x')
+  assert.equal(second.ok,false)
+  await assert.rejects(()=>engine.dismissApproval('x'))
+  assert.equal(state.approvals.length,1)
+  release({delivered:true})
+  assert.equal((await first).ok,true)
+  assert.equal(calls,1)
+  assert.equal(state.deliveries.length,1)
+})

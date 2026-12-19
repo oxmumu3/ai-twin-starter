@@ -142,10 +142,35 @@ export async function runTwinAction(action, payload = {}) {
     body: JSON.stringify({ action, ...payload })
   });
   const json = await res.json();
+  // A negative dispatch receipt still carries the authoritative pending draft.
+  if (res.ok && json?.result?.ok === false && json.result.dispatchState && json.view) return json;
   if (!res.ok || !json.ok) {
     throw new Error(json?.error || `操作失败（${action}）`);
   }
   return json;
+}
+
+export function approvalLabel(item) {
+  if (item.dispatchState === 'unknown') return '已核实未发，重试';
+  if (item.dispatchState === 'failed') return '重试发送';
+  return item.isPublicLobby ? '审阅并存档' : item.primaryActionLabel || '批准发出';
+}
+
+// Only the desk and the person drawer may explicitly retry the attempt shown there.
+// An older click or a replayed tool result carries no authority for a newer attempt.
+export async function submitApproval(onAction, item, onToast, { customDraft, ruleText } = {}) {
+  try {
+    const res = await onAction(ruleText ? 'save_approval_as_rule' : 'approve_draft', {
+      approvalId: item.id, customDraft, ruleText, retryAttemptId: item.attemptId
+    });
+    const result = res?.result;
+    const message = result?.statusLabel || '发送结果未知，请先核对原对话';
+    onToast?.(result?.ok && result.ruleId ? message + '，已记为规矩' : message);
+    return result?.ok === true || Boolean(res?.view?.approvals?.some(a => a.id === item.id && a.draft === customDraft));
+  } catch {
+    onToast?.('未拿到处理结果，请刷新服务台并核对原对话');
+    return false;
+  }
 }
 
 export async function copyToClipboard(text, setNotice) {

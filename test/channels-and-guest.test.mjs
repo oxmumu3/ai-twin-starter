@@ -61,7 +61,12 @@ test('Guest HTTP Portal (/g/:token & /api/guest/:token/ask) + 5 local-first chan
   const store = createTwinStore({ rootDir: join(root, 'twin-state'), dshHome: root, legacyCandidates: [] });
   await store.init();
 
+  let feishuReceipt = { code: 0 };
   const fetchCalls = [];
+  async function waitForReceipt(check) {
+    const until = Date.now() + 3000;
+    while (!check() && Date.now() < until) await new Promise(r => setTimeout(r, 20));
+  }
   const wsFrames = [];
   const createdSockets = [];
   const MockWS = makeMockWsClass(wsFrames);
@@ -103,13 +108,14 @@ test('Guest HTTP Portal (/g/:token & /api/guest/:token/ask) + 5 local-first chan
     if (u.includes('slack.com/api/apps.connections.open')) {
       return new Response(JSON.stringify({ ok: true, url: 'wss://slack.mock/socket' }), { status: 200 });
     }
+    if (u.includes('open-apis/im/v1/messages')) return new Response(JSON.stringify(feishuReceipt), { status: 200 });
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   };
 
   let channels;
   const engine = createTwinEngine({
     store,
-    onDispatchOutbound: (person, text) => channels.sendOutbound(person, text)
+    onDispatchOutbound: (person, text, context) => channels.sendOutbound(person, text, context)
   });
   const scan = await engine.startExtraction({ rootPath: projDir, projectName: '项目指南', autoComplete: true });
   await store.updateState(st => { st.dutyMode = 'live'; });
@@ -273,6 +279,25 @@ test('Guest HTTP Portal (/g/:token & /api/guest/:token/ask) + 5 local-first chan
   assert.equal(fsAsk.action, 'replied');
   assert.ok(fetchCalls.some(c => c.url.includes('open-apis/im/v1/messages')));
 
+  // HTTP 200 may be a business rejection or an empty, ambiguous response.
+  const countFeishu = () => fetchCalls.filter(c => c.url.includes('open-apis/im/v1/messages')).length;
+  const previousDeliveries = store.getState().deliveries.length;
+  for (const [body, expected] of [[{ code: 403 }, 'failed'], [{}, 'unknown']]) {
+    feishuReceipt = body;
+    const calls = countFeishu();
+    const pending = await channels.handleExternalEvent('ch-feishu', {
+      senderId: 'ou_fs_1', chatId: 'oc_dm_1', chatType: 'dm', text: '项目指标汇总怎么算 ' + expected
+    });
+    assert.equal(pending.action, 'pending_approval');
+    assert.equal(pending.dispatchState, expected);
+    const retained = store.getState().approvals.find(a => a.id === pending.approvalId);
+    assert.equal(retained.dispatchState, expected);
+    assert.equal(retained.draft, pending.draft);
+    assert.equal(store.getState().deliveries.length, previousDeliveries);
+    assert.equal(countFeishu(), calls + 1);
+  }
+  feishuReceipt = { code: 0 };
+
   // 4. WeCom AI Bot WS subscribe + group @bot gating + reply
   await channels.configureChannel('ch-wecom', { wecomMode: 'aibot', appId: 'wb_bot_1' }, { appSecret: 'sec_wc_1' });
   await Promise.resolve();
@@ -283,7 +308,8 @@ test('Guest HTTP Portal (/g/:token & /api/guest/:token/ask) + 5 local-first chan
     headers: { req_id: 'req-wc-1' },
     body: { chatid: 'wr-wecom-99', chattype: 'group', from: { userid: 'u1' }, is_at_bot: true, text: { content: '项目指标口径' } }
   }));
-  await new Promise(r => setTimeout(r, 30));
+  await waitForReceipt(() => store.getState().approvals.some(a => a.personId === 'p-wecom-group' && a.dispatchState === 'unknown'));
+  assert.ok(store.getState().approvals.some(a => a.personId === 'p-wecom-group' && a.dispatchState === 'unknown'));
   assert.ok(wsFrames.some(f => f.payload.cmd === 'aibot_respond_msg'));
 
   // Also check WeCom CorpApp validation path
@@ -300,7 +326,8 @@ test('Guest HTTP Portal (/g/:token & /api/guest/:token/ask) + 5 local-first chan
     type: 'events_api',
     payload: { event: { user: 'U_SL_1', channel: 'D_SL_1', channel_type: 'im', text: '项目指标汇总怎么算', ts: '1.1' } }
   }));
-  await new Promise(r => setTimeout(r, 30));
+  await waitForReceipt(() => store.getState().deliveries.some(a => a.personId === 'p-slack'));
+  assert.ok(store.getState().deliveries.some(a => a.personId === 'p-slack'));
   assert.ok(wsFrames.some(f => f.payload.envelope_id === 'env-99'));
   assert.ok(fetchCalls.some(c => c.url.includes('chat.postMessage')));
 

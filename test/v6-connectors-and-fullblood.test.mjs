@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, lstat, mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdtemp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createTwinStore } from '../lib/store.js';
@@ -263,8 +263,13 @@ if (args[0] === 'message') {
   assert.equal(fsConn.ok, true);
   assert.equal(fsConn.connectionMode, 'official_cli');
 
-  // Wait briefly for mock lark-cli stream to emit duplicate ev-msg-1
-  await new Promise(r => setTimeout(r, 250));
+  // The delivery now waits for the CLI receipt. Wait for the actual outcome, not process startup.
+  const deadline = Date.now() + 5000;
+  while (!store.getState().deliveries.some(d => d.personId === 'p-grp') && Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 25));
+  }
+  const calls = (await readFile(cliLog, 'utf8')).trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(calls.filter(row => row.args.includes('+messages-reply')).length, 1);
   const deliveries = store.getState().deliveries;
   const replies = deliveries.filter(d => d.personId === 'p-grp');
   assert.equal(replies.length, 1, 'duplicate event_id ev-msg-1 must be processed once');

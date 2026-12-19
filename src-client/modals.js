@@ -8,6 +8,8 @@ const h = React.createElement;
 import {
   CloseIcon,
   QrCodeMatrixSvg,
+  approvalLabel,
+  submitApproval,
   channelIdFromLabel,
   copyToClipboard,
   createImeHandlers,
@@ -179,6 +181,7 @@ export function PersonDrawer({
                         h('span', null, kickerLabel),
                         h('span', { className: 'draft-sync-note' }, '与服务台同步')
                       ),
+                      item.dispatchLabel && h('p', { role: 'status' }, item.dispatchLabel),
                       isEditing
                         ? h('div', { className: 'field-group' },
                             h('textarea', {
@@ -194,11 +197,9 @@ export function PersonDrawer({
                                 disabled: busy,
                                 onClick: async () => {
                                   if (!draftText.trim()) return;
-                                  await onAction('approve_draft', { approvalId: item.id, customDraft: draftText.trim() });
-                                  setEditingApprovalId('');
-                                  onToast?.(`已批准并发出给 ${person.name}`);
+                                  if (await submitApproval(onAction, item, onToast, { customDraft: draftText.trim() })) setEditingApprovalId('');
                                 }
-                              }, '保存并发出'),
+                              }, item.dispatchState ? approvalLabel(item) : item.isPublicLobby ? '修改并存档' : '保存并发出'),
                               h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--ghost tw-btn--sm',
@@ -213,11 +214,8 @@ export function PersonDrawer({
                                 type: 'button',
                                 className: 'tw-btn tw-btn--primary tw-btn--sm',
                                 disabled: busy,
-                                onClick: async () => {
-                                  await onAction('approve_draft', { approvalId: item.id });
-                                  onToast?.(`已批准并发出给 ${person.name}`);
-                                }
-                              }, item.primaryActionLabel || '批准发出'),
+                                onClick: () => submitApproval(onAction, item, onToast)
+                              }, approvalLabel(item)),
                               h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--subtle tw-btn--sm',
@@ -225,7 +223,7 @@ export function PersonDrawer({
                                   setEditingApprovalId(item.id);
                                   setDraftText(item.draft || '');
                                 }
-                              }, '改一下再发'),
+                              }, item.isPublicLobby ? '修改草稿' : '改一下再发'),
                               item.tone === 'danger' && h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--subtle tw-btn--sm',
@@ -1637,7 +1635,7 @@ export function DeltaUpgradeModal({ project, scheme, busy, onClose, onConfirmUpg
   );
 }
 
-export function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }) {
+export function HandoffModal({ target, scheme, busy, error, onClose, onConfirmHandoff }) {
   const open = Boolean(target);
   const ref = useDialogController(open, onClose);
 
@@ -1659,18 +1657,19 @@ export function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }
           ? h('div', { style: { fontSize: '0.84375rem', color: 'var(--text)' } },
               h('strong', null, '将带入新对话的内容：'),
               h('br'),
-              `1. ${target.person.name}（${target.person.channel}）近 ${(target.person.threads || []).length} 轮完整沟通记录；`,
+              `1. ${target.person.name}（${target.person.channel}）最近一条提问。`,
               h('br'),
-              '2. 分身当前生效的红线边界与专门叮嘱，由你直接接手深聊。'
+              '2. 对这位服务对象的专门叮嘱。打开后仍需你发送。'
             )
           : h('div', { style: { fontSize: '0.84375rem', color: 'var(--text)' } },
               h('strong', null, '将带入新对话的内容：'),
               h('br'),
               `1. ${target.item.personName} 的原问：「${target.item.question}」`,
               h('br'),
-              '2. 分身已拦截的敏感点与提前算好的脱敏汇总方案。'
+              '2. 当前依据线索。打开后仍需你发送，原待办会保留。'
             )
       ),
+      error && h('p', { key: 'error', role: 'alert', className: 'dlg-body' }, error),
       h('div', { key: 'f', className: 'dlg-foot' },
         h('button', { type: 'button', className: 'tw-btn tw-btn--ghost', onClick: onClose }, '先留在这'),
         h('button', {

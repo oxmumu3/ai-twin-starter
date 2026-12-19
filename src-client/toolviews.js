@@ -6,6 +6,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 const h = React.createElement;
 import {
+  approvalLabel,
   copyToClipboard,
   detectHostDarkMode,
   runTwinAction
@@ -266,30 +267,29 @@ function ApprovalCardItem({ item }) {
   const [draft, setDraft] = useState(item.draft || '');
   const [busy, setBusy] = useState(false);
   const [doneText, setDoneText] = useState('');
-  const [errText, setErrText] = useState('');
+  const [blocked, setBlocked] = useState(Boolean(item.dispatchState));
+  const [errText, setErrText] = useState(item.dispatchLabel || '');
 
   async function handleApprove(saveRule) {
-    if (busy || doneText) return;
+    if (busy || doneText || blocked) return;
     setBusy(true);
     setErrText('');
     try {
-      if (saveRule) {
-        await runTwinAction('save_approval_as_rule', {
-          approvalId: item.id,
-          customDraft: draft,
-          kind: '规矩',
-          ruleText: `同类问题（${String(item.question || '').slice(0, 18)}）按已拍板回复为准`
-        });
-        setDoneText('已发出回执并记为长期规矩');
+      const { result } = await runTwinAction(saveRule ? 'save_approval_as_rule' : 'approve_draft', {
+        approvalId: item.id, customDraft: draft,
+        ...(saveRule ? {
+          kind: '规矩', ruleText: `同类问题（${String(item.question || '').slice(0, 18)}）按已拍板回复为准`
+        } : {})
+      });
+      if (result?.ok !== true || !result.statusLabel) {
+        setBlocked(true);
+        setErrText(result?.statusLabel || '未拿到处理结果，请核对原对话');
       } else {
-        const res = await runTwinAction('approve_draft', {
-          approvalId: item.id,
-          customDraft: draft
-        });
-        setDoneText(res?.result?.statusLabel || '通道回执已送达');
+        setDoneText(result.statusLabel + (result.ruleId ? '，已记为规矩' : ''));
       }
-    } catch (err) {
-      setErrText(err?.message || '处理审批失败');
+    } catch {
+      setBlocked(true);
+      setErrText('未拿到处理结果，请核对原对话');
     } finally {
       setBusy(false);
     }
@@ -333,21 +333,21 @@ function ApprovalCardItem({ item }) {
             className: 'tw-tv-textarea',
             rows: 3,
             value: draft,
-            disabled: busy,
+            disabled: busy || blocked,
             onChange: e => setDraft(e.target.value)
           }),
-          errText && h('div', { key: 'e', className: 'tw-tv-error' }, errText),
+          errText && h('div', { key: 'e', className: 'tw-tv-error', role: 'status' }, errText + (blocked ? '。请回服务台核对。' : '')),
           h('div', { key: 'a', className: 'tw-tv-actions' },
             h('button', {
               type: 'button',
               className: 'tw-tv-btn tw-tv-btn--primary',
-              disabled: busy || !draft.trim(),
+              disabled: busy || blocked || !draft.trim(),
               onClick: () => handleApprove(false)
-            }, busy ? '发送中…' : (item.primaryActionLabel || '批准发出')),
-            item.allowRuleExtract !== false && h('button', {
+            }, busy ? '发送中…' : (blocked ? '请回服务台核对' : approvalLabel(item))),
+            !blocked && !item.isPublicLobby && item.allowRuleExtract !== false && h('button', {
               type: 'button',
               className: 'tw-tv-btn tw-tv-btn--subtle',
-              disabled: busy || !draft.trim(),
+              disabled: busy || blocked || !draft.trim(),
               onClick: () => handleApprove(true)
             }, '发出并记为规矩'),
             h('button', {
@@ -383,7 +383,7 @@ export function TwinInboxToolView(props) {
         )
       : h('p', { className: 'tw-tv-muted' },
           deliveries.length > 0
-            ? `近期已送达 ${deliveries.length} 条记录（最近：${deliveries[0].who} · ${deliveries[0].statusLabel}）。`
+            ? `近期共 ${deliveries.length} 条记录（最近：${deliveries[0].who} · ${deliveries[0].statusLabel}）。`
             : '当前没有需要你本人拍板的越权拦截或待补口径问题。'
         )
   );

@@ -53,7 +53,7 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
 
   const runtime = await mountTwinHost(ctx, { guestPort: 0 }, {
     paths: { rootDir: join(root, 'twin-state'), dshHome: root, legacyCandidates: [] },
-    ackDelayMs: 25,
+    ackDelayMs: 150,
     officialConnectors: false,
     graphProvider: false,
     ownerNotifier: false,
@@ -61,6 +61,10 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
     fetchImpl: async (url, init = {}) => {
       const u = String(url);
       fetchCalls.push({ url: u, body: init.body ? JSON.parse(init.body) : null });
+      if (u.includes('open-apis/im/v1/messages') && allowFinishFast) {
+        // The answer is ready immediately, but the channel receipt is deliberately slow.
+        await new Promise(r => setTimeout(r, 300));
+      }
       if (u.includes('tenant_access_token')) {
         return new Response(JSON.stringify({ code: 0, tenant_access_token: 't-slow-tok', expire: 7200 }), { status: 200 });
       }
@@ -68,7 +72,7 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
     },
     llmResponder: async () => {
       if (!allowFinishFast) {
-        await new Promise(r => setTimeout(r, 70));
+        await new Promise(r => setTimeout(r, 300));
       }
       return '经过核对：D7 ROI 按净营收除以投放花费计算。';
     }
@@ -117,7 +121,7 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
   assert.equal(resultFrame.data.action, 'replied');
   assert.ok(resultFrame.data.reply.includes('D7 ROI'));
 
-  // 3) Slow-turn ack fires ONLY when external turn takes > ackDelayMs (25ms)
+  // 3) Slow-turn ack fires ONLY when external turn takes > ackDelayMs (150ms)
   await runtime.channelManager.configureChannel('ch-feishu', { appId: 'cli_slow_1' }, { appSecret: 'sec_slow_1' });
   const fsGrant = await service.grantAccess({
     name: '慢查询同事',
@@ -134,7 +138,7 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
   });
 
   fetchCalls.length = 0;
-  allowFinishFast = false; // triggers 70ms > 25ms ackDelayMs
+  allowFinishFast = false; // triggers 300ms > 150ms ackDelayMs
   const slowRes = await runtime.channelManager.handleExternalEvent('ch-feishu', {
     eventId: 'ev-slow-q1',
     senderId: 'ou_slow_1',
@@ -148,7 +152,7 @@ test('P1-1: Guest SSE /api/guest/:token/ask-stream emits live progress + result 
   assert.equal(feishuMsgsSlow.length, 2, 'must send 1 slow ack + 1 final answer');
   assert.ok(JSON.parse(feishuMsgsSlow[0].body.content).text.includes('正在只读核对'));
 
-  // 4) Fast turn (< 25ms) must NOT send duplicate ack
+  // 4) Fast calculation but slow send receipt must NOT send duplicate ack
   fetchCalls.length = 0;
   allowFinishFast = true;
   const fastRes = await runtime.channelManager.handleExternalEvent('ch-feishu', {
@@ -433,7 +437,7 @@ process.exit(0);
     'approved custom reply must dispatch back to 外部代理李总 original Feishu message'
   );
   assert.ok(
-    feishuCliCallsAfter.some(args => args.includes('om_owner_1') && args.some(a => a.includes('已按你的修改发出'))),
+    feishuCliCallsAfter.some(args => args.includes('om_owner_1') && args.some(a => a.includes('已按你的修改处理') && a.includes('通道已受理'))),
     'receipt confirmation must be sent back to owner phone'
   );
 

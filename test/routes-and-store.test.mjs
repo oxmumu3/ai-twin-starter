@@ -158,6 +158,60 @@ test('Store 0600 secrets, non-destructive legacy import, HTTP security guards, 4
   assert.equal(resolved.resolved.action, 'approved');
   assert.equal(resolved.approvals.length, 0);
 
+  // Simulated timeout after submitting an edited draft. Neither a tool replay
+  // nor a remote command is allowed to turn it into a second send.
+  const { store, engine, channelManager } = hostRuntime;
+  const approvalId = 'approval-timeout';
+  await store.updateState(st => st.approvals.push({
+    id: approvalId, shortCode: 'FAULT', question: '核对规则', draft: '初稿',
+    personName: '测试', personId: grantOut.person.id, channel: '网页', tag: '待拍板'
+  }));
+  await store.updateState(st => st.rules.push({ id: 'undo-me', text: '撤销本地编辑' }), { saveUndo: 'desk' });
+  const deliveries = store.getState().deliveries.length;
+  const rules = store.getState().rules.length;
+  const sent = [];
+  channelManager.sendOutbound = async (_person, text) => {
+    sent.push(text);
+    if (sent.length === 1) throw new Error('synthetic timeout');
+    return { delivered: true, channelId: 'ch-web' };
+  };
+  async function act(options) {
+    const response = await callRoute(connection.routes, '/api/agent_twin/action', 'POST', {
+      headers: { 'Content-Type': 'application/json' },
+      body: { action: 'approve_draft', approvalId, ...options }
+    });
+    return response.json();
+  }
+  const failed = await act({ action: 'save_approval_as_rule', customDraft: '修订草稿', ruleText: '新口径' });
+  assert.equal(failed.ok, false);
+  assert.equal(failed.result.dispatchState, 'unknown');
+  assert.equal(failed.view.approvals[0].draft, '修订草稿');
+  const retryAttemptId = failed.view.approvals[0].attemptId;
+  assert.ok(retryAttemptId);
+  assert.equal((await act({})).ok, false);
+  const replay = await inboxTool.execute({ action: 'approve', approvalId, saveAsRule: true, ruleText: '新规则' }, {});
+  assert.equal(replay.resolved.action, 'pending');
+  assert.equal(replay.approvals[0].dispatchState, 'unknown');
+  assert.equal(replay.approvals[0].attemptId, undefined);
+  for (const kind of ['approve', 'edit', 'rule']) {
+    assert.match(await engine.resolveRemoteOwnerCommand({ kind, code: 'FAULT', text: '修改后回复' }), /结果未知/);
+  }
+  assert.equal(store.getState().deliveries.length, deliveries);
+  assert.equal(store.getState().rules.length, rules);
+  await store.undoDesk();
+  assert.equal(store.getState().approvals[0].attemptId, retryAttemptId);
+  assert.equal((await act({})).ok, false);
+  assert.deepEqual(sent, ['修订草稿']);
+  await store.updateState(st => st.rules.push({ id: 'undo-too', text: '再撤销' }), { saveUndo: 'desk' });
+  const resent = await act({ retryAttemptId });
+  assert.equal(resent.result.ok, true);
+  assert.equal(resent.view.approvals.length, 0);
+  assert.equal(resent.view.deliveries.length, deliveries + 1);
+  await store.undoDesk();
+  assert.equal(store.getState().approvals.length, 0);
+  assert.equal(store.getState().deliveries.length, deliveries + 1);
+  assert.deepEqual(sent, ['修订草稿', '修订草稿']);
+
   // Idempotent dispose removes routes & stops guest server cleanly
   await ctx.fiber.dispose();
   await hostRuntime.dispose();

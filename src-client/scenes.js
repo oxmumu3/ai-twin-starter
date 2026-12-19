@@ -8,6 +8,8 @@ import {
   CheckIcon,
   FolderIcon,
   QrCodeMatrixSvg,
+  approvalLabel,
+  submitApproval,
   channelIdFromLabel,
   copyToClipboard,
   createImeHandlers,
@@ -930,6 +932,7 @@ export function DeskScene({
                             ),
                             h('span', { className: pillClass }, item.tag)
                           ),
+                          item.dispatchLabel && h('p', { className: 'brief-gist', role: 'status' }, item.dispatchLabel),
                           h('h3', { className: 'brief-headline' }, item.headline || item.draft?.slice(0, 32)),
                           h('p', { className: 'brief-gist' },
                             h('strong', null, gistLabel),
@@ -951,11 +954,9 @@ export function DeskScene({
                                     disabled: busy,
                                     onClick: async () => {
                                       if (!draftText.trim()) return;
-                                      await onAction('approve_draft', { approvalId: item.id, customDraft: draftText.trim() });
-                                      setEditingApprovalId('');
-                                      onToast?.(`已修改并发出给 ${item.personName}`);
+                                      if (await submitApproval(onAction, item, onToast, { customDraft: draftText.trim() })) setEditingApprovalId('');
                                     }
-                                  }, '保存并发出'),
+                                  }, item.dispatchState ? approvalLabel(item) : item.isPublicLobby ? '修改并存档' : '保存并发出'),
                                   h('button', {
                                     type: 'button',
                                     className: 'tw-btn tw-btn--ghost tw-btn--sm',
@@ -968,16 +969,13 @@ export function DeskScene({
                                 h('div', { className: 'brief-raw-row' }, h('strong', null, '完整草稿'), item.draft)
                               ),
                           h('div', { className: 'brief-actions' },
-                            h('div', { className: 'action-row' },
+                            !isEditing && h('div', { className: 'action-row' },
                               h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--primary tw-btn--sm',
                                 disabled: busy,
-                                onClick: async () => {
-                                  await onAction('approve_draft', { approvalId: item.id });
-                                  onToast?.(`已批准发出给 ${item.personName}`);
-                                }
-                              }, item.primaryActionLabel || '批准发出'),
+                                onClick: () => submitApproval(onAction, item, onToast)
+                              }, approvalLabel(item)),
                               !isEditing && h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--paper tw-btn--sm',
@@ -986,7 +984,7 @@ export function DeskScene({
                                   setEditingApprovalId(item.id);
                                   setDraftText(item.draft || '');
                                 }
-                              }, '改一下再发'),
+                              }, item.isPublicLobby ? '修改草稿' : '改一下再发'),
                               item.tone === 'danger' && h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--paper tw-btn--sm',
@@ -999,25 +997,21 @@ export function DeskScene({
                                 'aria-expanded': isRawOpen,
                                 onClick: () => setExpandedRawId(isRawOpen ? '' : item.id)
                               }, isRawOpen ? '收起原话' : '看原话'),
-                              item.allowRuleExtract && h('button', {
+                              !item.dispatchState && !item.isPublicLobby && item.allowRuleExtract && h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--ghost tw-btn--sm',
                                 disabled: busy,
-                                onClick: async () => {
-                                  await onAction('save_approval_as_rule', {
-                                    approvalId: item.id,
-                                    ruleText: `补充口径规范：${item.draft.slice(0, 60)}`
-                                  });
-                                  onToast?.('已发送并顺手沉淀成长期干活规矩');
-                                }
-                              }, '记成规矩'),
+                                onClick: () => submitApproval(onAction, item, onToast, {
+                                  ruleText: `补充口径规范：${item.draft.slice(0, 60)}`
+                                })
+                              }, '发出并记为规矩'),
                               h('button', {
                                 type: 'button',
                                 className: 'tw-btn tw-btn--ghost tw-btn--sm',
                                 disabled: busy,
                                 onClick: async () => {
                                   await onAction('dismiss_approval', { approvalId: item.id });
-                                  onToast?.('已忽略该草稿，不会发出');
+                                  onToast?.(item.dispatchState ? '已移出待办，不会撤回已发送内容' : '已忽略该草稿，不会发出');
                                 }
                               }, '忽略')
                             ),
@@ -1098,7 +1092,7 @@ export function DeskScene({
           h('div', { id: 'deliveriesList', className: 'rail-deliveries-list' },
             deliveries.length === 0
               ? h('div', { className: 'rail-empty-note' },
-                  '尚未开始对外接单 · 答复送达回执与本人在场收声记录会汇总在这里。'
+                  '尚未开始对外接单 · 答复通道状态与本人在场收声记录会汇总在这里。'
                 )
               : deliveries.map(del => {
                   const pillCls = del.statusTone === 'ok' ? 'status-pill status-pill--ok' : 'status-pill status-pill--muted';

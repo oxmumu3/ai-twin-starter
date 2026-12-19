@@ -3866,10 +3866,33 @@ async function runTwinAction(action, payload = {}) {
     body: JSON.stringify({ action, ...payload })
   });
   const json = await res.json();
+  if (res.ok && json?.result?.ok === false && json.result.dispatchState && json.view) return json;
   if (!res.ok || !json.ok) {
     throw new Error(json?.error || `\u64CD\u4F5C\u5931\u8D25\uFF08${action}\uFF09`);
   }
   return json;
+}
+function approvalLabel(item) {
+  if (item.dispatchState === "unknown") return "\u5DF2\u6838\u5B9E\u672A\u53D1\uFF0C\u91CD\u8BD5";
+  if (item.dispatchState === "failed") return "\u91CD\u8BD5\u53D1\u9001";
+  return item.isPublicLobby ? "\u5BA1\u9605\u5E76\u5B58\u6863" : item.primaryActionLabel || "\u6279\u51C6\u53D1\u51FA";
+}
+async function submitApproval(onAction, item, onToast, { customDraft, ruleText } = {}) {
+  try {
+    const res = await onAction(ruleText ? "save_approval_as_rule" : "approve_draft", {
+      approvalId: item.id,
+      customDraft,
+      ruleText,
+      retryAttemptId: item.attemptId
+    });
+    const result = res?.result;
+    const message = result?.statusLabel || "\u53D1\u9001\u7ED3\u679C\u672A\u77E5\uFF0C\u8BF7\u5148\u6838\u5BF9\u539F\u5BF9\u8BDD";
+    onToast?.(result?.ok && result.ruleId ? message + "\uFF0C\u5DF2\u8BB0\u4E3A\u89C4\u77E9" : message);
+    return result?.ok === true || Boolean(res?.view?.approvals?.some((a) => a.id === item.id && a.draft === customDraft));
+  } catch {
+    onToast?.("\u672A\u62FF\u5230\u5904\u7406\u7ED3\u679C\uFF0C\u8BF7\u5237\u65B0\u670D\u52A1\u53F0\u5E76\u6838\u5BF9\u539F\u5BF9\u8BDD");
+    return false;
+  }
 }
 async function copyToClipboard(text, setNotice) {
   const val = String(text || "");
@@ -4325,6 +4348,7 @@ function PersonDrawer({
                     h2("span", null, kickerLabel),
                     h2("span", { className: "draft-sync-note" }, "\u4E0E\u670D\u52A1\u53F0\u540C\u6B65")
                   ),
+                  item.dispatchLabel && h2("p", { role: "status" }, item.dispatchLabel),
                   isEditing ? h2(
                     "div",
                     { className: "field-group" },
@@ -4343,11 +4367,9 @@ function PersonDrawer({
                         disabled: busy,
                         onClick: async () => {
                           if (!draftText.trim()) return;
-                          await onAction("approve_draft", { approvalId: item.id, customDraft: draftText.trim() });
-                          setEditingApprovalId("");
-                          onToast?.(`\u5DF2\u6279\u51C6\u5E76\u53D1\u51FA\u7ED9 ${person.name}`);
+                          if (await submitApproval(onAction, item, onToast, { customDraft: draftText.trim() })) setEditingApprovalId("");
                         }
-                      }, "\u4FDD\u5B58\u5E76\u53D1\u51FA"),
+                      }, item.dispatchState ? approvalLabel(item) : item.isPublicLobby ? "\u4FEE\u6539\u5E76\u5B58\u6863" : "\u4FDD\u5B58\u5E76\u53D1\u51FA"),
                       h2("button", {
                         type: "button",
                         className: "tw-btn tw-btn--ghost tw-btn--sm",
@@ -4363,11 +4385,8 @@ function PersonDrawer({
                         type: "button",
                         className: "tw-btn tw-btn--primary tw-btn--sm",
                         disabled: busy,
-                        onClick: async () => {
-                          await onAction("approve_draft", { approvalId: item.id });
-                          onToast?.(`\u5DF2\u6279\u51C6\u5E76\u53D1\u51FA\u7ED9 ${person.name}`);
-                        }
-                      }, item.primaryActionLabel || "\u6279\u51C6\u53D1\u51FA"),
+                        onClick: () => submitApproval(onAction, item, onToast)
+                      }, approvalLabel(item)),
                       h2("button", {
                         type: "button",
                         className: "tw-btn tw-btn--subtle tw-btn--sm",
@@ -4375,7 +4394,7 @@ function PersonDrawer({
                           setEditingApprovalId(item.id);
                           setDraftText(item.draft || "");
                         }
-                      }, "\u6539\u4E00\u4E0B\u518D\u53D1"),
+                      }, item.isPublicLobby ? "\u4FEE\u6539\u8349\u7A3F" : "\u6539\u4E00\u4E0B\u518D\u53D1"),
                       item.tone === "danger" && h2("button", {
                         type: "button",
                         className: "tw-btn tw-btn--subtle tw-btn--sm",
@@ -6045,7 +6064,7 @@ function DeltaUpgradeModal({ project, scheme, busy, onClose, onConfirmUpgrade })
     ]
   );
 }
-function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }) {
+function HandoffModal({ target, scheme, busy, error, onClose, onConfirmHandoff }) {
   const open = Boolean(target);
   const ref = useDialogController(open, onClose);
   return h2(
@@ -6073,9 +6092,9 @@ function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }) {
           { style: { fontSize: "0.84375rem", color: "var(--text)" } },
           h2("strong", null, "\u5C06\u5E26\u5165\u65B0\u5BF9\u8BDD\u7684\u5185\u5BB9\uFF1A"),
           h2("br"),
-          `1. ${target.person.name}\uFF08${target.person.channel}\uFF09\u8FD1 ${(target.person.threads || []).length} \u8F6E\u5B8C\u6574\u6C9F\u901A\u8BB0\u5F55\uFF1B`,
+          `1. ${target.person.name}\uFF08${target.person.channel}\uFF09\u6700\u8FD1\u4E00\u6761\u63D0\u95EE\u3002`,
           h2("br"),
-          "2. \u5206\u8EAB\u5F53\u524D\u751F\u6548\u7684\u7EA2\u7EBF\u8FB9\u754C\u4E0E\u4E13\u95E8\u53EE\u5631\uFF0C\u7531\u4F60\u76F4\u63A5\u63A5\u624B\u6DF1\u804A\u3002"
+          "2. \u5BF9\u8FD9\u4F4D\u670D\u52A1\u5BF9\u8C61\u7684\u4E13\u95E8\u53EE\u5631\u3002\u6253\u5F00\u540E\u4ECD\u9700\u4F60\u53D1\u9001\u3002"
         ) : h2(
           "div",
           { style: { fontSize: "0.84375rem", color: "var(--text)" } },
@@ -6083,9 +6102,10 @@ function HandoffModal({ target, scheme, busy, onClose, onConfirmHandoff }) {
           h2("br"),
           `1. ${target.item.personName} \u7684\u539F\u95EE\uFF1A\u300C${target.item.question}\u300D`,
           h2("br"),
-          "2. \u5206\u8EAB\u5DF2\u62E6\u622A\u7684\u654F\u611F\u70B9\u4E0E\u63D0\u524D\u7B97\u597D\u7684\u8131\u654F\u6C47\u603B\u65B9\u6848\u3002"
+          "2. \u5F53\u524D\u4F9D\u636E\u7EBF\u7D22\u3002\u6253\u5F00\u540E\u4ECD\u9700\u4F60\u53D1\u9001\uFF0C\u539F\u5F85\u529E\u4F1A\u4FDD\u7559\u3002"
         )
       ),
+      error && h2("p", { key: "error", role: "alert", className: "dlg-body" }, error),
       h2(
         "div",
         { key: "f", className: "dlg-foot" },
@@ -7189,6 +7209,7 @@ function DeskScene({
                     ),
                     h3("span", { className: pillClass }, item.tag)
                   ),
+                  item.dispatchLabel && h3("p", { className: "brief-gist", role: "status" }, item.dispatchLabel),
                   h3("h3", { className: "brief-headline" }, item.headline || item.draft?.slice(0, 32)),
                   h3(
                     "p",
@@ -7215,11 +7236,9 @@ function DeskScene({
                         disabled: busy,
                         onClick: async () => {
                           if (!draftText.trim()) return;
-                          await onAction("approve_draft", { approvalId: item.id, customDraft: draftText.trim() });
-                          setEditingApprovalId("");
-                          onToast?.(`\u5DF2\u4FEE\u6539\u5E76\u53D1\u51FA\u7ED9 ${item.personName}`);
+                          if (await submitApproval(onAction, item, onToast, { customDraft: draftText.trim() })) setEditingApprovalId("");
                         }
-                      }, "\u4FDD\u5B58\u5E76\u53D1\u51FA"),
+                      }, item.dispatchState ? approvalLabel(item) : item.isPublicLobby ? "\u4FEE\u6539\u5E76\u5B58\u6863" : "\u4FDD\u5B58\u5E76\u53D1\u51FA"),
                       h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--ghost tw-btn--sm",
@@ -7235,18 +7254,15 @@ function DeskScene({
                   h3(
                     "div",
                     { className: "brief-actions" },
-                    h3(
+                    !isEditing && h3(
                       "div",
                       { className: "action-row" },
                       h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--primary tw-btn--sm",
                         disabled: busy,
-                        onClick: async () => {
-                          await onAction("approve_draft", { approvalId: item.id });
-                          onToast?.(`\u5DF2\u6279\u51C6\u53D1\u51FA\u7ED9 ${item.personName}`);
-                        }
-                      }, item.primaryActionLabel || "\u6279\u51C6\u53D1\u51FA"),
+                        onClick: () => submitApproval(onAction, item, onToast)
+                      }, approvalLabel(item)),
                       !isEditing && h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--paper tw-btn--sm",
@@ -7255,7 +7271,7 @@ function DeskScene({
                           setEditingApprovalId(item.id);
                           setDraftText(item.draft || "");
                         }
-                      }, "\u6539\u4E00\u4E0B\u518D\u53D1"),
+                      }, item.isPublicLobby ? "\u4FEE\u6539\u8349\u7A3F" : "\u6539\u4E00\u4E0B\u518D\u53D1"),
                       item.tone === "danger" && h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--paper tw-btn--sm",
@@ -7268,25 +7284,21 @@ function DeskScene({
                         "aria-expanded": isRawOpen,
                         onClick: () => setExpandedRawId(isRawOpen ? "" : item.id)
                       }, isRawOpen ? "\u6536\u8D77\u539F\u8BDD" : "\u770B\u539F\u8BDD"),
-                      item.allowRuleExtract && h3("button", {
+                      !item.dispatchState && !item.isPublicLobby && item.allowRuleExtract && h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--ghost tw-btn--sm",
                         disabled: busy,
-                        onClick: async () => {
-                          await onAction("save_approval_as_rule", {
-                            approvalId: item.id,
-                            ruleText: `\u8865\u5145\u53E3\u5F84\u89C4\u8303\uFF1A${item.draft.slice(0, 60)}`
-                          });
-                          onToast?.("\u5DF2\u53D1\u9001\u5E76\u987A\u624B\u6C89\u6DC0\u6210\u957F\u671F\u5E72\u6D3B\u89C4\u77E9");
-                        }
-                      }, "\u8BB0\u6210\u89C4\u77E9"),
+                        onClick: () => submitApproval(onAction, item, onToast, {
+                          ruleText: `\u8865\u5145\u53E3\u5F84\u89C4\u8303\uFF1A${item.draft.slice(0, 60)}`
+                        })
+                      }, "\u53D1\u51FA\u5E76\u8BB0\u4E3A\u89C4\u77E9"),
                       h3("button", {
                         type: "button",
                         className: "tw-btn tw-btn--ghost tw-btn--sm",
                         disabled: busy,
                         onClick: async () => {
                           await onAction("dismiss_approval", { approvalId: item.id });
-                          onToast?.("\u5DF2\u5FFD\u7565\u8BE5\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u53D1\u51FA");
+                          onToast?.(item.dispatchState ? "\u5DF2\u79FB\u51FA\u5F85\u529E\uFF0C\u4E0D\u4F1A\u64A4\u56DE\u5DF2\u53D1\u9001\u5185\u5BB9" : "\u5DF2\u5FFD\u7565\u8BE5\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u53D1\u51FA");
                         }
                       }, "\u5FFD\u7565")
                     ),
@@ -7393,7 +7405,7 @@ function DeskScene({
             deliveries.length === 0 ? h3(
               "div",
               { className: "rail-empty-note" },
-              "\u5C1A\u672A\u5F00\u59CB\u5BF9\u5916\u63A5\u5355 \xB7 \u7B54\u590D\u9001\u8FBE\u56DE\u6267\u4E0E\u672C\u4EBA\u5728\u573A\u6536\u58F0\u8BB0\u5F55\u4F1A\u6C47\u603B\u5728\u8FD9\u91CC\u3002"
+              "\u5C1A\u672A\u5F00\u59CB\u5BF9\u5916\u63A5\u5355 \xB7 \u7B54\u590D\u901A\u9053\u72B6\u6001\u4E0E\u672C\u4EBA\u5728\u573A\u6536\u58F0\u8BB0\u5F55\u4F1A\u6C47\u603B\u5728\u8FD9\u91CC\u3002"
             ) : deliveries.map((del) => {
               const pillCls = del.statusTone === "ok" ? "status-pill status-pill--ok" : "status-pill status-pill--muted";
               const dotCls = del.statusTone === "ok" ? "rail-delivery-dot" : "rail-delivery-dot is-muted";
@@ -8764,29 +8776,30 @@ function ApprovalCardItem({ item }) {
   const [draft, setDraft] = (0, import_react4.useState)(item.draft || "");
   const [busy, setBusy] = (0, import_react4.useState)(false);
   const [doneText, setDoneText] = (0, import_react4.useState)("");
-  const [errText, setErrText] = (0, import_react4.useState)("");
+  const [blocked, setBlocked] = (0, import_react4.useState)(Boolean(item.dispatchState));
+  const [errText, setErrText] = (0, import_react4.useState)(item.dispatchLabel || "");
   async function handleApprove(saveRule) {
-    if (busy || doneText) return;
+    if (busy || doneText || blocked) return;
     setBusy(true);
     setErrText("");
     try {
-      if (saveRule) {
-        await runTwinAction("save_approval_as_rule", {
-          approvalId: item.id,
-          customDraft: draft,
+      const { result } = await runTwinAction(saveRule ? "save_approval_as_rule" : "approve_draft", {
+        approvalId: item.id,
+        customDraft: draft,
+        ...saveRule ? {
           kind: "\u89C4\u77E9",
           ruleText: `\u540C\u7C7B\u95EE\u9898\uFF08${String(item.question || "").slice(0, 18)}\uFF09\u6309\u5DF2\u62CD\u677F\u56DE\u590D\u4E3A\u51C6`
-        });
-        setDoneText("\u5DF2\u53D1\u51FA\u56DE\u6267\u5E76\u8BB0\u4E3A\u957F\u671F\u89C4\u77E9");
+        } : {}
+      });
+      if (result?.ok !== true || !result.statusLabel) {
+        setBlocked(true);
+        setErrText(result?.statusLabel || "\u672A\u62FF\u5230\u5904\u7406\u7ED3\u679C\uFF0C\u8BF7\u6838\u5BF9\u539F\u5BF9\u8BDD");
       } else {
-        const res = await runTwinAction("approve_draft", {
-          approvalId: item.id,
-          customDraft: draft
-        });
-        setDoneText(res?.result?.statusLabel || "\u901A\u9053\u56DE\u6267\u5DF2\u9001\u8FBE");
+        setDoneText(result.statusLabel + (result.ruleId ? "\uFF0C\u5DF2\u8BB0\u4E3A\u89C4\u77E9" : ""));
       }
-    } catch (err) {
-      setErrText(err?.message || "\u5904\u7406\u5BA1\u6279\u5931\u8D25");
+    } catch {
+      setBlocked(true);
+      setErrText("\u672A\u62FF\u5230\u5904\u7406\u7ED3\u679C\uFF0C\u8BF7\u6838\u5BF9\u539F\u5BF9\u8BDD");
     } finally {
       setBusy(false);
     }
@@ -8833,23 +8846,23 @@ function ApprovalCardItem({ item }) {
         className: "tw-tv-textarea",
         rows: 3,
         value: draft,
-        disabled: busy,
+        disabled: busy || blocked,
         onChange: (e) => setDraft(e.target.value)
       }),
-      errText && h4("div", { key: "e", className: "tw-tv-error" }, errText),
+      errText && h4("div", { key: "e", className: "tw-tv-error", role: "status" }, errText + (blocked ? "\u3002\u8BF7\u56DE\u670D\u52A1\u53F0\u6838\u5BF9\u3002" : "")),
       h4(
         "div",
         { key: "a", className: "tw-tv-actions" },
         h4("button", {
           type: "button",
           className: "tw-tv-btn tw-tv-btn--primary",
-          disabled: busy || !draft.trim(),
+          disabled: busy || blocked || !draft.trim(),
           onClick: () => handleApprove(false)
-        }, busy ? "\u53D1\u9001\u4E2D\u2026" : item.primaryActionLabel || "\u6279\u51C6\u53D1\u51FA"),
-        item.allowRuleExtract !== false && h4("button", {
+        }, busy ? "\u53D1\u9001\u4E2D\u2026" : blocked ? "\u8BF7\u56DE\u670D\u52A1\u53F0\u6838\u5BF9" : approvalLabel(item)),
+        !blocked && !item.isPublicLobby && item.allowRuleExtract !== false && h4("button", {
           type: "button",
           className: "tw-tv-btn tw-tv-btn--subtle",
-          disabled: busy || !draft.trim(),
+          disabled: busy || blocked || !draft.trim(),
           onClick: () => handleApprove(true)
         }, "\u53D1\u51FA\u5E76\u8BB0\u4E3A\u89C4\u77E9"),
         h4("button", {
@@ -8888,7 +8901,7 @@ function TwinInboxToolView(props) {
     ) : h4(
       "p",
       { className: "tw-tv-muted" },
-      deliveries.length > 0 ? `\u8FD1\u671F\u5DF2\u9001\u8FBE ${deliveries.length} \u6761\u8BB0\u5F55\uFF08\u6700\u8FD1\uFF1A${deliveries[0].who} \xB7 ${deliveries[0].statusLabel}\uFF09\u3002` : "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u4F60\u672C\u4EBA\u62CD\u677F\u7684\u8D8A\u6743\u62E6\u622A\u6216\u5F85\u8865\u53E3\u5F84\u95EE\u9898\u3002"
+      deliveries.length > 0 ? `\u8FD1\u671F\u5171 ${deliveries.length} \u6761\u8BB0\u5F55\uFF08\u6700\u8FD1\uFF1A${deliveries[0].who} \xB7 ${deliveries[0].statusLabel}\uFF09\u3002` : "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u4F60\u672C\u4EBA\u62CD\u677F\u7684\u8D8A\u6743\u62E6\u622A\u6216\u5F85\u8865\u53E3\u5F84\u95EE\u9898\u3002"
     )
   );
 }
@@ -8918,6 +8931,7 @@ function TwinWorkbenchRoot({ ctx }) {
   const [deltaProjectId, setDeltaProjectId] = (0, import_react5.useState)("");
   const [traceItemId, setTraceItemId] = (0, import_react5.useState)("");
   const [handoffTarget, setHandoffTarget] = (0, import_react5.useState)(null);
+  const [handoffError, setHandoffError] = (0, import_react5.useState)("");
   const [confirmSpec, setConfirmSpec] = (0, import_react5.useState)(null);
   const showToast = (0, import_react5.useCallback)((msg) => {
     const clean = String(msg || "").trim();
@@ -9016,43 +9030,37 @@ function TwinWorkbenchRoot({ ctx }) {
 \u539F\u95EE\uFF1A${a.question}
 \u5F53\u524D\u4F9D\u636E\u7EBF\u7D22\uFF1A${a.basisHint || "\u9700\u6838\u5BF9\u6700\u65B0\u9879\u76EE\u6750\u6599"}`;
     }
+    if (busy) return;
+    setBusy(true);
+    setHandoffError("");
+    let ref;
     try {
+      const sessions = optService(ctx, "sessions");
       const firstWs = wsReg?.list?.()?.[0];
-      if (uiWs && typeof uiWs.startSession === "function") {
-        const session = await uiWs.startSession(firstWs ? { workspaceId: firstWs.id } : {});
-        if (session?.id && typeof uiWs.requestDraftInitialization === "function") {
-          await uiWs.requestDraftInitialization(session.id, { prompt: draftPrompt });
-        } else if (session?.id && typeof uiWs.openSession === "function") {
-          await uiWs.openSession(session.id);
-        }
-        if (target.kind === "approval") {
-          await handleAction("dismiss_approval", { approvalId: target.item.id });
-        }
-        setHandoffTarget(null);
-        setDrawerPersonId("");
-        layout?.selectPanel?.(null);
-        showToast("\u5DF2\u8F6C\u81F3\u4F60\u7684\u72EC\u7ACB\u5DE5\u4F5C\u533A\u4F1A\u8BDD\u7EE7\u7EED\u5904\u7406");
-        return;
+      if (!sessions?.retain || !uiWs?.openSession || !sessions.create && !uiWs.startSession) {
+        throw new Error("\u5F53\u524D\u5DE5\u4F5C\u533A\u65E0\u6CD5\u5E26\u5165\u8349\u7A3F\uFF0C\u8BF7\u7559\u5728\u670D\u52A1\u53F0\u5904\u7406");
       }
-      if (uiWs && typeof uiWs.openWorkspace === "function" && firstWs) {
-        await uiWs.openWorkspace(firstWs.id);
-        await copyToClipboard(draftPrompt);
-        if (target.kind === "approval") {
-          await handleAction("dismiss_approval", { approvalId: target.item.id });
-        }
-        setHandoffTarget(null);
-        setDrawerPersonId("");
-        layout?.selectPanel?.(null);
-        showToast("\u5DF2\u6253\u5F00\u5DE5\u4F5C\u533A\u5BF9\u8BDD\u5E76\u5C06\u80CC\u666F\u4FE1\u606F\u590D\u5236\u5230\u526A\u8D34\u677F");
-        return;
-      }
+      const opts = firstWs?.id ? { workspaceId: firstWs.id } : {};
+      const session = sessions.create ? await sessions.create(opts) : await uiWs.startSession(opts);
+      const id = typeof session === "string" ? session : session?.value?.sessionId || session?.sessionId || session?.id;
+      if (!id) throw new Error("\u672A\u80FD\u521B\u5EFA\u5DE5\u4F5C\u533A\u4F1A\u8BDD\uFF0C\u8BF7\u91CD\u8BD5");
+      ref = sessions.retain(id, { source: "controllerOperation" });
+      await ref.ready;
+      const input = optService(ctx, "conversation")?.input || optService(ref.binding?.ctx, "conversation")?.input;
+      const result = await input?.requestDraftInitialization?.(ref.binding, { prompt: draftPrompt, whenDraftExists: "keep" });
+      if (result !== "applied") throw new Error("\u672A\u80FD\u5E26\u5165\u80CC\u666F\uFF0C\u539F\u5185\u5BB9\u5DF2\u4FDD\u7559");
+      if (await uiWs.openSession(id) === false) throw new Error("\u672A\u80FD\u6253\u5F00\u5BF9\u8BDD\uFF0C\u539F\u5185\u5BB9\u5DF2\u4FDD\u7559");
+      await layout?.selectPanel?.(null);
+      setHandoffTarget(null);
+      setDrawerPersonId("");
+      showToast("\u80CC\u666F\u5DF2\u586B\u5165\u8349\u7A3F\uFF0C\u8BF7\u68C0\u67E5\u540E\u53D1\u9001");
     } catch (err) {
-      setErrorMsg(err?.message || "\u8F6C\u4EA4\u5BBF\u4E3B\u5DE5\u4F5C\u533A\u4F1A\u8BDD\u5931\u8D25");
-      return;
+      setHandoffError(err?.message || "\u672A\u80FD\u6253\u5F00\u5DE5\u4F5C\u533A\u4F1A\u8BDD\uFF0C\u8BF7\u91CD\u8BD5");
+    } finally {
+      if (ref?.release) ref.release();
+      else ref?.dispose?.();
+      setBusy(false);
     }
-    await copyToClipboard(draftPrompt);
-    setHandoffTarget(null);
-    showToast("\u5DF2\u590D\u5236\u80CC\u666F\u63D0\u793A\u8BCD\u5230\u526A\u8D34\u677F\uFF0C\u53EF\u5728\u5DE5\u4F5C\u533A\u65B0\u5BF9\u8BDD\u4E2D\u76F4\u63A5\u7C98\u8D34\u7EE7\u7EED");
   }
   const view = payload?.view || null;
   const presets = payload?.presets || [];
@@ -9413,7 +9421,11 @@ function TwinWorkbenchRoot({ ctx }) {
       target: handoffTarget,
       scheme,
       busy,
-      onClose: () => setHandoffTarget(null),
+      error: handoffError,
+      onClose: () => {
+        setHandoffTarget(null);
+        setHandoffError("");
+      },
       onConfirmHandoff: handleHandoffConfirm
     }),
     h5(ConfirmActionModal, {
