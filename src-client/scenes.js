@@ -323,7 +323,11 @@ export function OnboardScene({
               h('div', { id: 'extractFoundBox', className: 'extract-found-box' },
                 h('div', { className: 'extract-found-head' },
                   h('span', null, `已提取能力预览（${foundCaps.length}/${totalCaps} 项）`),
-                  h('span', { className: 'extract-found-sub' }, isJobReady ? '已同步写入工作台能力清单' : '按步流式提取中，随时可收起到后台')
+                  h('span', { className: 'extract-found-sub' },
+                    isJobReady
+                      ? `已同步能力清单 · 另蒸馏 ${job.candidateRuleCount || (view?.candidateRules || []).length} 条带出处候选规矩待确认`
+                      : '按真实扫描与模型蒸馏推进中，随时可收起到后台'
+                  )
                 ),
                 foundCaps.length > 0
                   ? h('div', { className: 'extract-found-tags' },
@@ -405,6 +409,7 @@ export function DeskScene({
   onOpenPersonDrawer,
   onOpenPersonModal,
   onOpenInviteModal,
+  onOpenPreview,
   onOpenChannelConfig,
   onOpenTrace,
   onOpenHandoff,
@@ -807,15 +812,12 @@ export function DeskScene({
                           className: 'tw-btn tw-btn--paper tw-btn--sm',
                           onClick: () => onOpenInviteModal(p.id)
                         }, '查看凭证 / 邀请'),
-                        h('button', {
+                        onOpenPreview && h('button', {
                           type: 'button',
                           className: 'tw-btn tw-btn--subtle tw-btn--sm',
                           disabled: busy,
-                          onClick: async () => {
-                            await onAction('simulate_inbound', { personId: p.id });
-                            onToast?.(`已模拟 ${p.name} 发起第 1 次提问`);
-                          }
-                        }, '模拟他提第 1 问 →')
+                          onClick: () => onOpenPreview(p.id)
+                        }, '对方视角预览')
                       )
                     )
                   )
@@ -856,16 +858,18 @@ export function DeskScene({
                       }, label)
                     )
                   ),
-                  h('button', {
-                    type: 'button',
-                    id: 'btnSimulateInbound',
-                    className: 'quick-sim-btn',
-                    disabled: busy,
-                    onClick: async () => {
-                      const r = await onAction('simulate_inbound', {});
-                      onToast?.(`收到 ${r?.result?.personName || '访客'} 的新提问（${r?.result?.statusLabel || '已处理'}）`);
-                    }
-                  }, '+ 模拟新提问')
+                  ((view?.knocks || []).length > 0 || (view?.candidateRules || []).length > 0) && h('div', { className: 'action-row' },
+                    (view?.knocks || []).length > 0 && h('button', {
+                      type: 'button',
+                      className: 'text-link-btn',
+                      onClick: () => onAction('switch_scene', { scene: 'people' })
+                    }, `${view.knocks.length} 条敲门待准入 →`),
+                    (view?.candidateRules || []).length > 0 && h('button', {
+                      type: 'button',
+                      className: 'text-link-btn',
+                      onClick: () => onAction('switch_scene', { scene: 'caps' })
+                    }, `${view.candidateRules.length} 条蒸馏规矩待确认 →`)
+                  )
                 ),
                 commandNotice && h('div', { id: 'commandUndoStrip', className: 'undo-strip' },
                   h('span', { id: 'commandUndoText' }, commandNotice),
@@ -905,7 +909,7 @@ export function DeskScene({
                   ? h('div', { id: 'approvalsList', className: 'brief-list' },
                       h('div', { className: 'empty-brief' },
                         h('strong', null, '当前没有需要你拿主意的草稿'),
-                        '可以点上方「+ 模拟新提问」，或点击右侧正在服务的联系人查看完整会话记录。'
+                        '可在上方直接试问一句验货，或点击右侧正在服务的联系人查看完整会话记录。'
                       )
                     )
                   : h('div', { id: 'approvalsList', className: 'brief-list' },
@@ -1204,6 +1208,72 @@ export function PeopleScene({
       h('span', { className: 'section-meta' }, '每人对话严格物理隔离 · 点任意一行可看完整聊天记录')
     ),
 
+    (view?.knocks || []).length > 0 && h('div', { id: 'knocksInbox', className: 'knocks-surface', role: 'region', 'aria-label': '最近敲门待准入' },
+      h('div', { className: 'knocks-head' },
+        h('div', null,
+          h('strong', { style: { fontSize: '0.84375rem', color: 'var(--text)' } }, `最近敲门待准入（${view.knocks.length} 条）`),
+          h('span', { style: { marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)' } },
+            '外部已静默挡下（0 模型消耗）；点「准入并设权限」即可免填 ID 直接绑定白名单'
+          )
+        )
+      ),
+      view.knocks.map(k => {
+        const isGroupMember = k.chatType === 'group_member';
+        const isGroup = k.chatType === 'group';
+        const typeLabel = isGroupMember ? '白名单群内未授权成员 @分身' : isGroup ? '新群聊 @分身' : '私聊敲门';
+        const whoText = isGroup
+          ? `${k.channelLabel} · ${typeLabel}（${k.chatName || k.chatHint || '未知群'}）`
+          : `${k.channelLabel} · ${typeLabel}（${k.senderHint || '未配对账号'}${k.chatName ? ` · ${k.chatName}` : ''}）`;
+        return h('div', { key: k.id, className: 'knock-row', 'data-knock-id': k.id },
+          h('div', { style: { minWidth: 0, flex: '1 1 16rem' } },
+            h('div', { style: { fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text)' } },
+              whoText,
+              k.count > 1 ? ` · 敲门 ${k.count} 次` : '',
+              k.lastSeenAt ? ` · ${k.lastSeenAt}` : ''
+            ),
+            k.previewText && h('div', { style: { fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '0.125rem' } },
+              `来信摘要：「${k.previewText}」`
+            )
+          ),
+          h('div', { className: 'action-row' },
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--primary tw-btn--sm',
+              disabled: busy,
+              onClick: async () => {
+                if (isGroupMember) {
+                  await onAction('approve_knock', { knockId: k.id });
+                  onToast?.('已将该群成员加入群内提问白名单');
+                  return;
+                }
+                onOpenPersonModal('', {
+                  knockId: k.id,
+                  name: k.chatName || (isGroup ? `${k.channelLabel}协作群` : `${k.channelLabel}联系人`),
+                  role: isGroup ? '白名单群聊' : '准入协作者',
+                  channel: k.channelLabel,
+                  bindMode: isGroup ? 'group_allow' : 'dm_pair',
+                  channelHandle: k.chatName || '',
+                  mode: 'confirm',
+                  expiry: '长期有效',
+                  allowScripts: true,
+                  enabled: true
+                });
+              }
+            }, isGroupMember ? '加入该群提问白名单' : '准入并设权限'),
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--ghost tw-btn--sm',
+              disabled: busy,
+              onClick: async () => {
+                await onAction('dismiss_knock', { knockId: k.id });
+                onToast?.('已忽略该条敲门记录');
+              }
+            }, '忽略')
+          )
+        );
+      })
+    ),
+
     h('div', { id: 'peopleList', className: 'list-surface' },
       people.length === 0
         ? h('div', { className: 'list-row', style: { flexDirection: 'column', alignItems: 'flex-start', gap: '0.625rem' } },
@@ -1312,7 +1382,12 @@ export function CapsScene({
   const [editRuleKind, setEditRuleKind] = useState('规矩');
   const [editRuleText, setEditRuleText] = useState('');
   const [editingCapScopeId, setEditingCapScopeId] = useState('');
+  const [capScopeMode, setCapScopeMode] = useState('scoped');
+  const [capCheckedPaths, setCapCheckedPaths] = useState([]);
   const [capScopeInput, setCapScopeInput] = useState('');
+  const [capAllowScripts, setCapAllowScripts] = useState(true);
+  const [webhookInput, setWebhookInput] = useState('');
+  const [editingWebhook, setEditingWebhook] = useState(false);
 
   const pub = view?.publicLobby || {};
   const [pubBaseUrl, setPubBaseUrl] = useState(pub.publicBaseUrl || '');
@@ -1335,9 +1410,22 @@ export function CapsScene({
   const job = view?.extractionJob || null;
   const mounted = view?.mountedProjects || [];
   const capabilities = view?.capabilities || [];
+  const candidateRules = view?.candidateRules || [];
   const rules = view?.rules || [];
   const channels = view?.channels || [];
   const selectedPubCapSet = new Set(Array.isArray(pub.capIds) ? pub.capIds : []);
+
+  function matchFileCountForPaths(proj, paths, mode, allowScr) {
+    const files = Array.isArray(proj?.safeFiles) ? proj.safeFiles : [];
+    if (files.length === 0) return { matched: 0, total: 0 };
+    const eligible = allowScr ? files : files.filter(f => f.kind !== 'script');
+    if (mode === 'all') return { matched: eligible.length, total: files.length };
+    if (!paths || paths.length === 0) return { matched: 0, total: files.length };
+    const hit = eligible.filter(f =>
+      paths.some(pat => pat.endsWith('/') ? f.path.startsWith(pat) : (f.path === pat || f.path.startsWith(`${pat}/`)))
+    );
+    return { matched: hit.length, total: files.length };
+  }
 
   async function submitNewRule(ev) {
     ev.preventDefault();
@@ -1491,7 +1579,19 @@ export function CapsScene({
             )
           : capabilities.map(cap => {
               const scopeList = Array.isArray(cap.scopePaths) ? cap.scopePaths : [];
+              const effectiveMode = cap.scopeMode === 'all' ? 'all' : (scopeList.length > 0 || cap.scopeMode === 'scoped' ? 'scoped' : 'all');
+              const projMeta = mounted.find(m => m.id === cap.projectId) || null;
+              const availPaths = Array.isArray(projMeta?.availablePaths) ? projMeta.availablePaths : [];
               const isEditingScope = editingCapScopeId === cap.id;
+              const liveDraftPaths = isEditingScope
+                ? [...new Set([...capCheckedPaths, ...capScopeInput.split(/[,;\n]/).map(s => s.trim()).filter(Boolean)])]
+                : scopeList;
+              const stats = matchFileCountForPaths(
+                projMeta,
+                liveDraftPaths,
+                isEditingScope ? capScopeMode : effectiveMode,
+                isEditingScope ? capAllowScripts : cap.allowScripts !== false
+              );
               return h('div', { key: cap.id, className: 'card' },
                 h('span', { className: 'cap-source-tag' }, cap.projectName || '工作区能力源'),
                 h('div', { className: 'cap-card-head' },
@@ -1513,33 +1613,89 @@ export function CapsScene({
                 h('p', { className: 'cap-desc' }, cap.desc),
                 h('div', { className: 'cap-meta' },
                   h('span', null, `依据：${cap.basis}`),
-                  h('span', null, `格式：${cap.output}`),
-                  h('span', null, `目录边界：${scopeList.length > 0 ? scopeList.join(', ') : '全部只读安全文件'}`)
+                  h('span', null, `脚本权限：${cap.allowScripts !== false ? '允许运行只读脚本' : '仅纯文档与表格'}`),
+                  h('span', null, `目录边界：${effectiveMode === 'all' ? '该项目全部安全文件' : (scopeList.length > 0 ? scopeList.join(', ') : '未勾选目录（0 文件）')}${stats.total > 0 ? `（可见 ${stats.matched}/${stats.total} 份）` : ''}`)
                 ),
                 isEditingScope
-                  ? h('div', { style: { marginTop: '0.625rem', display: 'flex', flexDirection: 'column', gap: '0.4375rem' } },
-                      h('input', {
+                  ? h('div', { className: 'scope-picker-box' },
+                      h('div', { className: 'action-row' },
+                        h('label', { className: 'choice-row', style: { fontSize: '0.78125rem' } },
+                          h('input', {
+                            type: 'radio',
+                            name: `capMode-${cap.id}`,
+                            checked: capScopeMode === 'scoped',
+                            onChange: () => setCapScopeMode('scoped')
+                          }),
+                          h('span', null, '仅开放勾选目录/文件（推荐）')
+                        ),
+                        h('label', { className: 'choice-row', style: { fontSize: '0.78125rem' } },
+                          h('input', {
+                            type: 'radio',
+                            name: `capMode-${cap.id}`,
+                            checked: capScopeMode === 'all',
+                            onChange: () => setCapScopeMode('all')
+                          }),
+                          h('span', null, '显式开放全项目安全文件')
+                        )
+                      ),
+                      capScopeMode === 'scoped' && availPaths.length > 0 && h('div', { className: 'scope-path-chips', role: 'group', 'aria-label': '勾选目录或文件' },
+                        availPaths.map(ap => {
+                          const checked = capCheckedPaths.includes(ap.path);
+                          return h('label', {
+                            key: ap.path,
+                            className: checked ? 'scope-path-chip is-checked' : 'scope-path-chip'
+                          },
+                            h('input', {
+                              type: 'checkbox',
+                              checked,
+                              onChange: e => {
+                                setCapCheckedPaths(prev => e.target.checked
+                                  ? [...new Set([...prev, ap.path])]
+                                  : prev.filter(x => x !== ap.path));
+                              }
+                            }),
+                            h('span', null, ap.label || ap.path)
+                          );
+                        })
+                      ),
+                      capScopeMode === 'scoped' && h('input', {
                         className: 'tw-input',
                         type: 'text',
                         value: capScopeInput,
                         onChange: e => setCapScopeInput(e.target.value),
                         onCompositionEnd: imeScope.onCompositionEnd,
                         onKeyDown: imeScope.onKeyDown,
-                        placeholder: '如 docs/, README.md（留空表示全部安全文件）',
-                        'aria-label': `${cap.name} 开放目录范围`,
+                        placeholder: '补充自定义子路径，如 docs/public/, data/*.csv（可选）',
+                        'aria-label': `${cap.name} 补充开放目录范围`,
                         autoComplete: 'off'
                       }),
+                      h('label', { className: 'choice-row', style: { fontSize: '0.78125rem' } },
+                        h('input', {
+                          type: 'checkbox',
+                          checked: capAllowScripts,
+                          onChange: e => setCapAllowScripts(e.target.checked)
+                        }),
+                        h('span', null, '允许此能力运行只读脚本（关闭则物理剔除 .py / .js / .sh 脚本）')
+                      ),
+                      stats.total > 0 && h('div', { className: 'scope-file-preview' },
+                        `当前沙箱实际可见 ${stats.matched} / ${stats.total} 份安全文件（未命中文件在物理沙箱中不存在）`
+                      ),
                       h('div', { className: 'action-row' },
                         h('button', {
                           type: 'button',
                           className: 'tw-btn tw-btn--primary tw-btn--sm',
                           disabled: busy,
                           onClick: async () => {
-                            await onAction('update_capability_scope', { capId: cap.id, scopePaths: capScopeInput });
+                            await onAction('update_capability_scope', {
+                              capId: cap.id,
+                              scopeMode: capScopeMode,
+                              scopePaths: capScopeMode === 'all' ? [] : liveDraftPaths,
+                              allowScripts: capAllowScripts
+                            });
                             setEditingCapScopeId('');
-                            onToast?.(capScopeInput.trim() ? '已收敛该能力仅挂载指定目录路径' : '已恢复该能力为全部只读安全文件');
+                            onToast?.(capScopeMode === 'all' ? '已设为开放该项目全部只读安全文件' : `已保存目录与脚本边界（命中 ${stats.matched} 份文件）`);
                           }
-                        }, '保存范围'),
+                        }, '保存边界'),
                         h('button', {
                           type: 'button',
                           className: 'tw-btn tw-btn--ghost tw-btn--sm',
@@ -1548,18 +1704,22 @@ export function CapsScene({
                       )
                     )
                   : h('div', { className: 'cap-foot-actions' },
-                      h('span', { className: scopeList.length > 0 ? 'status-pill status-pill--ok' : 'status-pill status-pill--muted' },
-                        scopeList.length > 0 ? `已缩窄 ${scopeList.length} 条路径` : '全项目只读'
+                      h('span', { className: effectiveMode === 'scoped' ? 'status-pill status-pill--ok' : 'status-pill status-pill--muted' },
+                        effectiveMode === 'scoped' ? `已限定 ${scopeList.length} 处路径` : '全项目只读'
                       ),
                       h('button', {
                         type: 'button',
                         className: 'tw-btn tw-btn--ghost tw-btn--sm',
                         disabled: busy,
                         onClick: () => {
+                          const knownSet = new Set(availPaths.map(a => a.path));
                           setEditingCapScopeId(cap.id);
-                          setCapScopeInput(scopeList.join(', '));
+                          setCapScopeMode(effectiveMode);
+                          setCapCheckedPaths(scopeList.filter(p => knownSet.has(p)));
+                          setCapScopeInput(scopeList.filter(p => !knownSet.has(p)).join(', '));
+                          setCapAllowScripts(cap.allowScripts !== false);
                         }
-                      }, '限定路径')
+                      }, '限定目录与脚本')
                     )
               );
             })
@@ -1572,7 +1732,58 @@ export function CapsScene({
         h('div', { className: 'section-title-wrap' },
           h('h2', { className: 'section-title' }, '干活规矩与拦截红线')
         ),
-        h('span', { id: 'rulesCountMeta', className: 'section-meta' }, `${rules.length} 条正在生效`)
+        h('span', { id: 'rulesCountMeta', className: 'section-meta' },
+          `${rules.length} 条正在生效${candidateRules.length > 0 ? ` · ${candidateRules.length} 条蒸馏候选待确认` : ''}`
+        )
+      ),
+      candidateRules.length > 0 && h('div', { id: 'candidateRulesBox', className: 'cand-rules-surface', role: 'region', 'aria-label': '项目文档蒸馏候选规矩' },
+        h('div', { className: 'cand-rules-head' },
+          h('div', null,
+            h('strong', { style: { fontSize: '0.84375rem', color: 'var(--text)' } }, `从项目实料蒸馏出的候选规矩与红线（${candidateRules.length} 条）`),
+            h('span', { style: { marginLeft: '0.5rem', fontSize: '0.75rem', color: 'var(--text-secondary)' } },
+              '默认不自动生效，点「采纳」后正式写入分身约束并保留文档出处'
+            )
+          ),
+          h('button', {
+            type: 'button',
+            id: 'btnAdoptAllCandidates',
+            className: 'tw-btn tw-btn--primary tw-btn--sm',
+            disabled: busy,
+            onClick: async () => {
+              const r = await onAction('adopt_all_candidate_rules', {});
+              onToast?.(`已采纳 ${r?.result?.adoptedCount || candidateRules.length} 条项目蒸馏规矩`);
+            }
+          }, '一键全部采纳')
+        ),
+        candidateRules.map(cr =>
+          h('div', { key: cr.id, className: 'cand-rule-row', 'data-candidate-id': cr.id },
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', flex: '1 1 18rem' } },
+              h('span', { className: cr.kind === '红线' ? 'rule-kind rule-kind--redline' : 'rule-kind' }, cr.kind),
+              h('span', { style: { fontSize: '0.8125rem', color: 'var(--text)' } }, cr.text),
+              cr.sourceRef && h('span', { className: 'rule-source-tag' }, `出处 ${cr.sourceRef}`)
+            ),
+            h('div', { className: 'action-row' },
+              h('button', {
+                type: 'button',
+                className: 'tw-btn tw-btn--subtle tw-btn--sm',
+                disabled: busy,
+                onClick: async () => {
+                  await onAction('adopt_candidate_rule', { candidateId: cr.id });
+                  onToast?.('已采纳该条蒸馏规矩');
+                }
+              }, '采纳'),
+              h('button', {
+                type: 'button',
+                className: 'tw-btn tw-btn--ghost tw-btn--sm',
+                disabled: busy,
+                onClick: async () => {
+                  await onAction('dismiss_candidate_rule', { candidateId: cr.id });
+                  onToast?.('已忽略该条候选规矩');
+                }
+              }, '忽略')
+            )
+          )
+        )
       ),
       h('div', { className: 'list-surface' },
         h('div', { className: 'rule-row', style: { alignItems: 'center', justifyContent: 'space-between' } },
@@ -1639,6 +1850,61 @@ export function CapsScene({
               }
             }),
             h('span', { className: 'switch-track' })
+          )
+        ),
+        h('div', { className: 'rule-row', style: { alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.625rem' } },
+          h('div', { style: { flex: '1 1 18rem' } },
+            h('div', { style: { fontWeight: 600, color: 'var(--text)' } },
+              '自定义 Webhook 推送待拍板提醒',
+              view?.ownerNotify?.webhookHint ? `（${view.ownerNotify.webhookHint}）` : ''
+            ),
+            h('div', { style: { fontSize: '0.78125rem', color: 'var(--text-secondary)', marginTop: '0.125rem' } },
+              '支持飞书/企微群 Webhook、Bark 或本机通知守护桥地址，URL 加密保存在本机 0600 凭据库'
+            )
+          ),
+          h('div', { className: 'action-row' },
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--ghost tw-btn--sm',
+              onClick: () => setEditingWebhook(v => !v)
+            }, editingWebhook ? '收起地址' : (view?.ownerNotify?.hasWebhookUrl ? '修改地址' : '配置地址')),
+            view?.ownerNotify?.hasWebhookUrl && h('label', { className: 'switch', 'aria-label': '切换自定义 Webhook 待拍板推送' },
+              h('input', {
+                type: 'checkbox',
+                id: 'toggleOwnerNotifyWebhook',
+                checked: Boolean(view?.ownerNotify?.webhook),
+                disabled: busy,
+                onChange: async e => {
+                  const checked = e.target.checked;
+                  await onAction('set_owner_notify', { webhook: checked });
+                  onToast?.(checked ? '已开启自定义 Webhook 待拍板推送' : '已暂停自定义 Webhook 推送');
+                }
+              }),
+              h('span', { className: 'switch-track' })
+            )
+          ),
+          editingWebhook && h('div', { style: { width: '100%', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' } },
+            h('input', {
+              id: 'ownerWebhookUrlInput',
+              className: 'tw-input',
+              style: { flex: '1 1 16rem' },
+              type: 'url',
+              value: webhookInput,
+              onChange: e => setWebhookInput(e.target.value),
+              placeholder: view?.ownerNotify?.hasWebhookUrl ? '已保存加密 Webhook，输入新地址覆盖或留空清除' : 'https://... 或 http://127.0.0.1:58471/...',
+              autoComplete: 'off'
+            }),
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--primary tw-btn--sm',
+              disabled: busy,
+              onClick: async () => {
+                await onAction('set_owner_notify', { webhookUrl: webhookInput.trim(), webhook: Boolean(webhookInput.trim()) });
+                setWebhookInput('');
+                setEditingWebhook(false);
+                onToast?.(webhookInput.trim() ? '已保存并启用待拍板通知 Webhook' : '已清空通知 Webhook');
+              }
+            }, '保存 Webhook')
           )
         ),
         h('div', { className: 'rule-row', style: { alignItems: 'center', justifyContent: 'space-between' } },
@@ -1710,7 +1976,13 @@ export function CapsScene({
               : h('div', { key: r.id, className: 'rule-row' },
                   h('span', { className: 'rule-num' }, String(idx + 1).padStart(2, '0')),
                   h('span', { className: r.kind === '红线' ? 'rule-kind rule-kind--redline' : 'rule-kind' }, r.kind),
-                  h('span', { className: 'rule-row-main' }, r.text),
+                  h('span', { className: 'rule-row-main' },
+                    r.text,
+                    r.sourceRef ? ' ' : '',
+                    r.sourceRef && h('span', { className: 'rule-source-tag' }, `出处 ${r.sourceRef}`),
+                    r.stale ? ' ' : '',
+                    r.stale && h('span', { className: 'status-pill' }, '源文档已更新 · 待复核')
+                  ),
                   h('span', { className: 'rule-row-actions' },
                     h('button', {
                       type: 'button',
@@ -1808,16 +2080,26 @@ export function CapsScene({
             h('div', { className: 'cap-foot-actions' },
               h('span', {
                 className: ch.configured
-                  ? (ch.enabled ? 'status-pill status-pill--ok' : 'status-pill status-pill--muted')
+                  ? (ch.enabled
+                      ? (ch.id === 'ch-wecom' && !ch.inboundReady ? 'status-pill' : 'status-pill status-pill--ok')
+                      : 'status-pill status-pill--muted')
                   : (ch.officialConnector?.connected ? 'status-pill status-pill--ok' : 'status-pill')
-              }, ch.configured ? (ch.enabled ? '已就绪' : '已暂停') : (ch.officialConnector?.connected ? '官方插件就绪' : '待接通')),
+              }, ch.configured
+                ? (ch.enabled
+                    ? (ch.id === 'ch-wecom' && !ch.inboundReady
+                        ? '仅出站 · 待配机器人收问'
+                        : (ch.id === 'ch-wechat' && ch.wechatBotReady ? 'iLink 底座已激活' : '已就绪'))
+                    : '已暂停')
+                : (ch.officialConnector?.connected ? '官方插件就绪' : '待接通')),
               h('button', {
                 type: 'button',
                 className: `tw-btn ${ch.configured ? 'tw-btn--ghost' : (ch.officialConnector?.connected ? 'tw-btn--primary' : 'tw-btn--subtle')} tw-btn--sm`,
                 onClick: () => onOpenChannelConfig(ch.id)
               }, isBot
-                ? (ch.configured ? '查看 / 修改凭证' : (ch.officialConnector?.connected ? '一键复用官方连接器' : '配置机器人接入'))
-                : '查看接入机制')
+                ? (ch.configured
+                    ? (ch.id === 'ch-wecom' && !ch.inboundReady ? '补充智能机器人长连接' : '查看 / 修改凭证')
+                    : (ch.officialConnector?.connected ? '一键复用官方连接器' : '配置机器人接入'))
+                : (ch.id === 'ch-wechat' ? (ch.wechatBotReady ? '查看微信底座' : '扫码激活微信底座') : '查看接入机制'))
             )
           );
         })

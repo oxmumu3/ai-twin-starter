@@ -4,6 +4,7 @@
  */
 
 export const PLUGIN_ID = '@oxmumu3/dsh-agent-twin';
+export const PLUGIN_VERSION = '0.7.0';
 export const DEFAULT_DAILY_TURN_CAP = 30;
 export const DEFAULT_PUBLIC_VISITOR_DAILY_LIMIT = 5;
 export const DEFAULT_PUBLIC_GLOBAL_DAILY_LIMIT = 200;
@@ -58,13 +59,13 @@ export function createDefaultChannels() {
     },
     {
       id: 'ch-wechat',
-      name: '个人微信（一人一码）',
+      name: '个人微信（iLink 通道）',
       shortLabel: '个人微信',
       kind: 'wechat_qr',
       enabled: false,
       configured: false,
-      desc: '零公众号注册，在本机生成 5 分钟专属扫码凭证：对方微信扫一扫即锁定 1 对 1 白名单会话，陌生人零响应。',
-      status: '待个人微信扫码激活'
+      desc: '零公众号注册：主人扫 1 次码激活本机微信 iLink 底座后，可为多位联系人签发配对口令或从敲门记录一键准入白名单，陌生人零响应。',
+      status: '待扫码激活本机微信 iLink 底座'
     },
     {
       id: 'ch-feishu',
@@ -75,7 +76,7 @@ export function createDefaultChannels() {
       configured: false,
       botName: '工作分身',
       appIdHint: '',
-      desc: '通过 DSH 官方飞书连接器免配置一键接入，或填凭证本机直连；支持一客一码与群白名单。',
+      desc: '通过 DSH 官方飞书连接器免密一键接入，或填凭证本机直连；支持私聊配对、群聊下拉/激活码绑定与断线自动重连。',
       status: '待连接：支持 DSH 官方飞书插件免密复用或本机凭证接入'
     },
     {
@@ -86,10 +87,11 @@ export function createDefaultChannels() {
       wecomMode: 'aibot',
       enabled: false,
       configured: false,
+      inboundReady: false,
       botName: '工作分身',
       appIdHint: '',
-      desc: '支持复用 DSH 官方企微连接器免配出站推送；双向实时问答走智能机器人本机长连接（免域名备案）。',
-      status: '待配置：智能机器人长连接或复用官方企微插件出站'
+      desc: '双向实时问答须配置企微智能机器人长连接（免域名备案）；官方企微插件与企业自建应用仅用于出站推送通知。',
+      status: '待配置：智能机器人长连接（双向问答）或官方插件（仅出站）'
     },
     {
       id: 'ch-slack',
@@ -232,6 +234,7 @@ export const CHANNEL_GUIDE_MAP = Object.freeze({
 });
 
 export const CHANNEL_PREFIX_MAP = Object.freeze({
+  'ch-wechat': 'WX',
   'ch-feishu': 'FS',
   'ch-wecom': 'WC',
   'ch-slack': 'SL'
@@ -267,10 +270,17 @@ export function formatBindingText(person) {
   const chId = channelIdFromSelection(person?.channel);
   if (chId === 'ch-web') return '独立网页链接 · 会话隔离';
   if (chId === 'ch-wechat') {
-    return person?.wechatBound ? '已扫码绑定一对一微信' : '待扫 5 分钟专属二维码锁定';
+    if (person?.wechatBound || person?.externalSenderId) return '已绑定一对一微信白名单';
+    if (person?.pairCode) return `微信配对口令（${person.pairCode}）`;
+    return '待扫码或配对口令绑定';
   }
   if (person?.bindMode === 'group_allow' || (!person?.pairCode && person?.channelHandle)) {
-    return `群白名单：${person.channelHandle || '已指定群聊'}（需 @机器人）`;
+    const label = person.channelHandle || person.externalChatId || '指定群聊';
+    const boundTag = person.externalChatId ? '已绑定群 ID' : (person.pairCode ? `待群内发 ${person.pairCode} 激活` : '待群内激活');
+    return `群白名单：${label}（${boundTag}）`;
+  }
+  if (person?.externalSenderId) {
+    return `已配对一对一私聊${person.pairCode ? `（${person.pairCode}）` : ''}`;
   }
   return `一客一码私聊配对（${person?.pairCode || '已签发'}）`;
 }

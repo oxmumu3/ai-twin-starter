@@ -6,6 +6,8 @@
 import React, { useEffect, useRef } from 'react';
 const h = React.createElement;
 
+export const CLIENT_VERSION = '0.7.0';
+
 let supportsDisplayTransitionCache;
 
 export function canTransitionDisplay() {
@@ -302,10 +304,17 @@ export function modeLabelText(mode) {
 export function formatBindingText(p) {
   const chId = channelIdFromLabel(p?.channel);
   if (chId === 'ch-web') return '独立网页链接 · 会话隔离';
-  if (chId === 'ch-wechat') return p?.wechatBound ? '已扫码绑定一对一微信' : '待扫 5 分钟专属二维码锁定';
-  if (p?.bindMode === 'group_allow' || (!p?.pairCode && p?.channelHandle)) {
-    return p?.channelHandle ? `群白名单：${p.channelHandle}` : '指定群聊白名单';
+  if (chId === 'ch-wechat') {
+    if (p?.wechatBound || p?.externalSenderId) return '已绑定一对一微信白名单';
+    if (p?.pairCode) return `微信配对口令 ${p.pairCode}`;
+    return '待激活微信底座或口令绑定';
   }
+  if (p?.bindMode === 'group_allow' || (!p?.pairCode && p?.channelHandle)) {
+    const label = p?.channelHandle || (p?.externalChatId ? '已选群聊' : '指定群聊');
+    const tag = p?.externalChatId ? '已绑群 ID' : (p?.pairCode ? `待群内发 ${p.pairCode}` : '待激活');
+    return `群白名单：${label}（${tag}）`;
+  }
+  if (p?.externalSenderId) return '已绑定一对一私聊白名单';
   if (p?.pairCode) return `私聊配对码 ${p.pairCode}`;
   return '已签发配对权限';
 }

@@ -7,6 +7,7 @@ const h = React.createElement;
 import { ensureTwinStyles } from './styles.js';
 import {
   BrandUserIcon,
+  CLIENT_VERSION,
   TwinNavIcon,
   detectHostDarkMode,
   fetchTwinView,
@@ -335,7 +336,12 @@ function TwinWorkbenchRoot({ ctx }) {
                 busy,
                 onAction: handleAction,
                 onOpenPersonDrawer: id => setDrawerPersonId(id),
-                onOpenPersonModal: id => setPersonModalState({ open: true, editingId: id || '', initialDraft: null, draftNonce: Date.now() }),
+                onOpenPersonModal: (id, draft = null) => setPersonModalState({
+                  open: true,
+                  editingId: id || '',
+                  initialDraft: draft,
+                  draftNonce: Date.now()
+                }),
                 onOpenInviteModal: id => setInvitePersonId(id),
                 onToast: showToast
               })
@@ -367,13 +373,14 @@ function TwinWorkbenchRoot({ ctx }) {
                   onOpenPersonDrawer: id => setDrawerPersonId(id),
                   onOpenPersonModal: id => setPersonModalState({ open: true, editingId: id || '', initialDraft: null, draftNonce: Date.now() }),
                   onOpenInviteModal: id => setInvitePersonId(id),
+                  onOpenPreview: id => setPreviewState({ open: true, personId: id, fromInvite: false }),
                   onOpenChannelConfig: chId => setChannelModalId(chId),
                   onOpenTrace: itemId => setTraceItemId(itemId),
                   onOpenHandoff: target => setHandoffTarget(target),
                   onToast: showToast
                 }),
       h('footer', { className: 'tw-container tw-colophon', 'data-testid': 'tw-colophon' },
-        h('span', null, 'AI 分身工作台 v0.6.5 · MIT 开源'),
+        h('span', null, `AI 分身工作台 v${CLIENT_VERSION} · MIT 开源`),
         h('nav', { className: 'tw-colophon-links', 'aria-label': '项目公开链接' },
           h('a', { className: 'tw-colophon-link', href: 'https://github.com/oxmumu3/ai-twin-starter', target: '_blank', rel: 'noopener noreferrer' }, 'GitHub 开源页'),
           h('span', { 'aria-hidden': true }, '·'),
@@ -461,6 +468,7 @@ function TwinWorkbenchRoot({ ctx }) {
       guide: activeChannel ? channelGuides[activeChannel.id] : null,
       scheme,
       busy,
+      onRefreshView: refresh,
       onClose: meta => {
         setChannelModalId('');
         if (meta?.savedChannelId && pendingPersonReturnDraft) {

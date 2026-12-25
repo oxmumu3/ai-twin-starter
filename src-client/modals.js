@@ -37,13 +37,19 @@ function buildInviteMessage(person, view) {
     return `你好 ${person.name}，我把最近整理的「${projectName}」指标口径与只读分析能力整理成了专属分身「${twinName}」（为你开放了「${capPreview}」，${person.expiry}）。\n\n点开链接就能直接问：${url}\n有任何需要细化口径或对比基线的地方，直接给我反馈就行。`;
   }
   if (chId === 'ch-wechat') {
-    return `你好 ${person.name}，我为你开好了微信工作分身「${twinName}」（开放「${capPreview}」，${person.expiry}）。\n\n请用微信扫一扫下面这张 5 分钟专属绑定码即可建立 1 对 1 白名单；绑定后直接发问题过来即可，涉敏明细会先转我本人点头确认。`;
+    if (person.pairCode) {
+      return `你好 ${person.name}，我为你开好了微信工作分身「${twinName}」（开放「${capPreview}」，${person.expiry}）。\n\n直接给我的工作分身微信发送配对口令「${person.pairCode}」即可绑定 1 对 1 白名单；绑定后直接发问题过来即可，涉敏明细会先转我本人点头确认。`;
+    }
+    return `你好 ${person.name}，我为你开好了微信工作分身「${twinName}」（开放「${capPreview}」，${person.expiry}）。\n\n请用微信扫一扫下面这张 5 分钟专属绑定码或给我发一句敲门消息即可建立 1 对 1 白名单，涉敏明细会先转我本人点头确认。`;
   }
   const botName = ch.botName || twinName;
   const chLabel = ch.shortLabel || person.channel || '协作频道';
   if (person.bindMode === 'group_allow' || (!person.pairCode && person.channelHandle)) {
     const groupLabel = person.channelHandle || '专属工作群';
-    return `Hi ${person.name}，已在 ${chLabel}「${groupLabel}」接入工作分身「${botName}」（开放「${capPreview}」，${person.expiry}）。\n直接在群里 @${botName} 提问即可核对口径与异常波动；若我本人刚回复过则分身会自动收声。`;
+    const activateLine = !person.externalChatId && person.pairCode
+      ? `\n首次激活请在群内 @${botName} 发送口令「${person.pairCode}」锁定本群白名单；之后直接在群里 @${botName} 提问即可。`
+      : `\n直接在群里 @${botName} 提问即可核对口径与异常波动；若我本人刚回复过则分身会自动收声。`;
+    return `Hi ${person.name}，已在 ${chLabel}「${groupLabel}」接入工作分身「${botName}」（开放「${capPreview}」，${person.expiry}）。${activateLine}`;
   }
   return `Hi ${person.name}，已在 ${chLabel} 为你开通「${botName}」一对一白名单权限（开放「${capPreview}」，${person.expiry}）。\n请在 ${chLabel} 搜索并私聊「${botName}」，发送一次性配对口令「${person.pairCode || '已签发'}」完成绑定后即可开始提问。`;
 }
@@ -276,7 +282,11 @@ export function PersonDrawer({
             ),
             h('div', { className: 'meta-kv-row' },
               h('span', { className: 'meta-kv-label' }, '开放能力'),
-              h('span', { className: 'meta-kv-val' }, `${capNames.join('、') || '暂未勾选'}${person.digest ? ' · 含每日 09:00 早报' : ''}`)
+              h('span', { className: 'meta-kv-val' }, capNames.join('、') || '暂未勾选')
+            ),
+            h('div', { className: 'meta-kv-row' },
+              h('span', { className: 'meta-kv-label' }, '脚本权限'),
+              h('span', { className: 'meta-kv-val' }, person.allowScripts !== false ? '允许运行只读核算脚本' : '仅查阅纯文档（物理隔离脚本）')
             ),
             h('div', { className: 'meta-kv-row' },
               h('span', { className: 'meta-kv-label' }, '有效期限'),
@@ -416,14 +426,19 @@ export function PersonModal({
   const [expiry, setExpiry] = useState('剩 7 天试用');
   const [bindMode, setBindMode] = useState('dm_pair');
   const [channelHandle, setChannelHandle] = useState('');
+  const [externalChatId, setExternalChatId] = useState('');
+  const [groupMemberMode, setGroupMemberMode] = useState('all_members');
+  const [discoveredGroups, setDiscoveredGroups] = useState([]);
+  const [knockId, setKnockId] = useState('');
   const [mode, setMode] = useState('confirm');
   const [caps, setCaps] = useState([]);
-  const [digest, setDigest] = useState(true);
+  const [allowScripts, setAllowScripts] = useState(true);
   const [enabled, setEnabled] = useState(true);
   const [note, setNote] = useState('');
 
   useEffect(() => {
     if (!open) return;
+    setDiscoveredGroups([]);
     if (initialDraft) {
       setName(initialDraft.name || '');
       setRole(initialDraft.role || '外部试用对象');
@@ -431,13 +446,18 @@ export function PersonModal({
       setExpiry(initialDraft.expiry || '剩 7 天试用');
       setBindMode(initialDraft.bindMode || 'dm_pair');
       setChannelHandle(initialDraft.channelHandle || '');
+      setExternalChatId(initialDraft.externalChatId || '');
+      setGroupMemberMode(initialDraft.groupMemberMode || 'all_members');
+      setKnockId(initialDraft.knockId || '');
       setMode(initialDraft.mode || 'confirm');
-      setCaps(Array.isArray(initialDraft.caps) ? initialDraft.caps : []);
-      setDigest(Boolean(initialDraft.digest));
-      setEnabled(Boolean(initialDraft.enabled));
+      const defaultCaps = (view?.capabilities || []).filter(c => c.enabled).slice(0, 3).map(c => c.id);
+      setCaps(Array.isArray(initialDraft.caps) && initialDraft.caps.length > 0 ? initialDraft.caps : defaultCaps);
+      setAllowScripts(initialDraft.allowScripts !== false);
+      setEnabled(initialDraft.enabled !== false);
       setNote(initialDraft.note || '');
       return;
     }
+    setKnockId('');
     if (editingPerson) {
       setName(editingPerson.name || '');
       setRole(editingPerson.role || '外部试用对象');
@@ -452,9 +472,11 @@ export function PersonModal({
       setExpiry(editingPerson.expiry || '剩 7 天试用');
       setBindMode(editingPerson.bindMode === 'group_allow' ? 'group_allow' : 'dm_pair');
       setChannelHandle(editingPerson.channelHandle || '');
+      setExternalChatId(editingPerson.externalChatId || '');
+      setGroupMemberMode(editingPerson.groupMemberMode === 'allowlist_only' ? 'allowlist_only' : 'all_members');
       setMode(editingPerson.mode || 'confirm');
       setCaps(Array.isArray(editingPerson.caps) ? editingPerson.caps : []);
-      setDigest(Boolean(editingPerson.digest));
+      setAllowScripts(editingPerson.allowScripts !== false);
       setEnabled(Boolean(editingPerson.enabled));
       setNote(editingPerson.note || '');
       return;
@@ -465,22 +487,45 @@ export function PersonModal({
     setExpiry('剩 7 天试用');
     setBindMode('dm_pair');
     setChannelHandle('');
+    setExternalChatId('');
+    setGroupMemberMode('all_members');
     setMode('confirm');
     setCaps((view?.capabilities || []).filter(c => c.enabled).slice(0, 3).map(c => c.id));
-    setDigest(false);
+    setAllowScripts(true);
     setEnabled(true);
     setNote('');
   }, [open, editingPerson?.id, draftNonce]);
 
   const targetChId = channelIdFromLabel(channel);
-  const targetCh = (view?.channels || []).find(c => c.id === targetChId) || { id: 'ch-web', configured: true, shortLabel: '网页' };
+  const targetCh = (view?.channels || []).find(c => c.id === targetChId) || { id: 'ch-web', configured: true, inboundReady: true, shortLabel: '网页' };
   const isBot = targetChId === 'ch-feishu' || targetChId === 'ch-wecom' || targetChId === 'ch-slack';
   const botUnconfigured = isBot && !targetCh.configured;
+  const wecomOutboundOnly = targetChId === 'ch-wecom' && targetCh.configured && targetCh.inboundReady === false;
+  const wechatNeedsBotInit = targetChId === 'ch-wechat' && !targetCh.wechatBotReady && !knockId;
+
+  useEffect(() => {
+    if (!open || !isBot || botUnconfigured || bindMode !== 'group_allow') return;
+    let alive = true;
+    fetch('/api/agent_twin/action', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'discover_channel_groups', channelId: targetChId })
+    })
+      .then(r => r.json())
+      .then(json => {
+        if (alive && Array.isArray(json?.result?.groups)) {
+          setDiscoveredGroups(json.result.groups);
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [open, isBot, botUnconfigured, bindMode, targetChId]);
 
   const handleLabelMap = {
-    'ch-feishu': { label: '允许介入的飞书群聊名称或群 ID', ph: '例如：项目联合对齐群' },
-    'ch-wecom': { label: '允许介入的企微外部群名称', ph: '例如：项目外部试跑群' },
-    'ch-slack': { label: '允许介入的 Slack 频道名称', ph: '例如：#ext-growth' }
+    'ch-feishu': { label: '群聊备注名称（配合上方选群或发送群激活口令自动绑真实群 ID）', ph: '例如：项目联合对齐群' },
+    'ch-wecom': { label: '企微群备注名称（发送群激活口令自动绑真实群 ID）', ph: '例如：项目外部试跑群' },
+    'ch-slack': { label: 'Slack 频道名称（可直接从上方已入频道点选）', ph: '例如：#ext-growth' }
   };
   const hSpec = handleLabelMap[targetChId] || { label: '白名单群聊 / 频道名', ph: '例如：#ext-project' };
 
@@ -494,15 +539,18 @@ export function PersonModal({
     await onSavePerson({
       isEdit: Boolean(editingPerson),
       personId: editingPerson?.id,
+      knockId: knockId || undefined,
       name: name.trim(),
       role: role.trim() || '外部试用对象',
       channel,
       expiry,
       bindMode: isBot ? bindMode : targetCh.kind,
       channelHandle: isBot && bindMode === 'group_allow' ? channelHandle.trim() : '',
+      externalChatId: isBot && bindMode === 'group_allow' ? externalChatId.trim() : undefined,
+      groupMemberMode: isBot && bindMode === 'group_allow' ? groupMemberMode : undefined,
       mode,
       caps,
-      digest,
+      allowScripts,
       enabled,
       note: note.trim()
     });
@@ -562,7 +610,7 @@ export function PersonModal({
               onChange: e => setChannel(e.target.value)
             },
               h('option', { value: '免装试用网页' }, '免装试用网页（免配置 · 生成专属试跑链接）'),
-              h('option', { value: '个人微信' }, '个人微信（免配置 · 生成一对一扫码二维码）'),
+              h('option', { value: '个人微信' }, '个人微信（1 次扫码激活 · 多人配对口令白名单）'),
               h('option', { value: '飞书' }, '飞书 / Lark（配对码私聊 或 指定项目群）'),
               h('option', { value: '企业微信' }, '企业微信（客户互通群 或 成员配对码）'),
               h('option', { value: '合作方 Slack' }, 'Slack（指定频道白名单 或 成员配对码）')
@@ -587,16 +635,49 @@ export function PersonModal({
         ),
 
         h('div', { className: 'field-group' },
+          knockId && h('div', { className: 'field-hint-box', style: { borderColor: 'var(--accent-line)', background: 'var(--accent-soft)' } },
+            '已关联刚才敲门消息的真实发送人/群 ID：点击保存即可直接加入白名单生效，无需对方再输入配对口令。'
+          ),
           h('div', { className: 'field-hint-box' },
             targetChId === 'ch-web'
               ? '保存后自动生成独立网页链接：对方浏览器打开即可提问，无需登录，会话数据与他人严格隔离。'
               : targetChId === 'ch-wechat'
-                ? '零公众号注册：保存后生成 5 分钟有效的一对一微信绑定二维码，对方微信扫码锁定后才可对话，陌生人零响应。'
+                ? (targetCh.wechatBotReady
+                    ? '本机微信 iLink 底座已就绪：保存后生成一次性微信配对口令（WX-xxxx），可同时绑定多位微信白名单好友而互不覆盖。'
+                    : '首次使用个人微信：可先用你的微信扫 1 次码激活本机 iLink 底座，之后多位联系人均可走配对口令或敲门准入。')
                 : botUnconfigured
                   ? `尚未接入「${targetCh.name}」。只需 1 次填入开放平台凭证开启本机长连接（免公网服务器），随后即可为对象发配对码或绑定群聊。`
                   : bindMode === 'group_allow'
-                    ? `仅在指定群聊/频道内 @ ${targetCh.botName || '分身'} 时才介入核数；若你本人 15 分钟内刚发言会自动收声。`
+                    ? `可直接点选已入群聊或通过群内发送一次激活口令锁定真实群 ID；若你本人 15 分钟内刚发言会自动收声。`
                     : '保存后即刻生成唯一私聊配对口令，对方私聊机器人发送该口令后才正式绑定白名单。'
+          ),
+          wechatNeedsBotInit && h('div', { className: 'field-warn-box' },
+            h('div', null, h('strong', null, '建议先扫 1 次码激活本机微信 iLink 底座')),
+            h('div', { style: { color: 'var(--text-secondary)' } },
+              '激活底座后，所有微信服务对象共享同一条长轮询通道，绑定第 2 位、第 3 位联系人时绝不会覆盖前一位。'
+            ),
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--subtle tw-btn--sm',
+              onClick: () => onJumpChannelConfig('ch-wechat', {
+                personId: editingPerson?.id || '',
+                knockId, name, role, channel, expiry, bindMode, channelHandle, externalChatId, groupMemberMode, mode, caps, allowScripts, enabled, note
+              })
+            }, '先去扫码激活微信底座')
+          ),
+          wecomOutboundOnly && h('div', { className: 'field-warn-box' },
+            h('div', null, h('strong', null, '当前企业微信仅接通了出站推送，尚未接通收消息长连接')),
+            h('div', { style: { color: 'var(--text-secondary)' } },
+              '官方企微插件与自建应用无入站消息流；请补充企微「智能机器人长连接」Bot ID 与 Secret，对方发消息分身才能收到。'
+            ),
+            h('button', {
+              type: 'button',
+              className: 'tw-btn tw-btn--primary tw-btn--sm',
+              onClick: () => onJumpChannelConfig('ch-wecom', {
+                personId: editingPerson?.id || '',
+                knockId, name, role, channel, expiry, bindMode, channelHandle, externalChatId, groupMemberMode, mode, caps, allowScripts, enabled, note
+              })
+            }, '去配置企微智能机器人长连接')
           ),
           botUnconfigured && h('div', { className: 'field-warn-box' },
             h('div', null, h('strong', null, `需要先接通「${targetCh.shortLabel}」底座通道`)),
@@ -608,7 +689,7 @@ export function PersonModal({
               className: 'tw-btn tw-btn--primary tw-btn--sm',
               onClick: () => onJumpChannelConfig(targetCh.id, {
                 personId: editingPerson?.id || '',
-                name, role, channel, expiry, bindMode, channelHandle, mode, caps, digest, enabled, note
+                knockId, name, role, channel, expiry, bindMode, channelHandle, externalChatId, groupMemberMode, mode, caps, allowScripts, enabled, note
               })
             }, `先去配置并接通${targetCh.shortLabel}`)
           ),
@@ -622,11 +703,30 @@ export function PersonModal({
                 ),
                 h('label', { className: 'choice-row' },
                   h('input', { type: 'radio', name: 'dlgBindMode', value: 'group_allow', checked: bindMode === 'group_allow', onChange: () => setBindMode('group_allow') }),
-                  h('span', null, h('strong', null, '指定群聊 / 频道白名单'), ' — 把机器人拉进群，仅该白名单群内 @分身 才会作答')
+                  h('span', null, h('strong', null, '指定群聊 / 频道白名单'), ' — 点选已入群聊或群内发一次激活口令绑定群 ID，仅该群 @分身 作答')
                 )
               )
             ),
             bindMode === 'group_allow' && h('div', { key: 'bh', className: 'field-group' },
+              discoveredGroups.length > 0 && h('div', { style: { marginBottom: '0.5rem' } },
+                h('span', { className: 'field-label' }, '从机器人已所在群聊 / 频道一键点选（自动绑定真实群 ID）：'),
+                h('div', { className: 'group-discover-chips' },
+                  discoveredGroups.map(g => {
+                    const selected = externalChatId === g.chatId;
+                    return h('button', {
+                      key: g.chatId,
+                      type: 'button',
+                      className: selected ? 'group-discover-chip is-checked' : 'group-discover-chip',
+                      onClick: () => {
+                        setExternalChatId(selected ? '' : g.chatId);
+                        if (!selected && (!channelHandle || channelHandle === externalChatId)) {
+                          setChannelHandle(g.name);
+                        }
+                      }
+                    }, `${g.name}${selected ? '（已绑）' : ''}`);
+                  })
+                )
+              ),
               h('label', { className: 'field-label', htmlFor: 'dlgChannelHandle' }, hSpec.label),
               h('input', {
                 id: 'dlgChannelHandle',
@@ -638,7 +738,30 @@ export function PersonModal({
                 autoCorrect: 'off',
                 autoCapitalize: 'none',
                 spellCheck: false
-              })
+              }),
+              h('div', { style: { marginTop: '0.5rem' } },
+                h('span', { className: 'field-label' }, '群内谁可以 @分身 提问？'),
+                h('div', { className: 'radio-stack' },
+                  h('label', { className: 'choice-row' },
+                    h('input', {
+                      type: 'radio',
+                      name: 'dlgGroupMemberMode',
+                      checked: groupMemberMode !== 'allowlist_only',
+                      onChange: () => setGroupMemberMode('all_members')
+                    }),
+                    h('span', null, h('strong', null, '该白名单群内所有成员'), ' — 内部项目群推荐，群成员 @分身 均可查数')
+                  ),
+                  h('label', { className: 'choice-row' },
+                    h('input', {
+                      type: 'radio',
+                      name: 'dlgGroupMemberMode',
+                      checked: groupMemberMode === 'allowlist_only',
+                      onChange: () => setGroupMemberMode('allowlist_only')
+                    }),
+                    h('span', null, h('strong', null, '仅限群内已准入成员白名单'), ' — 含外部人员混合群推荐，未准入成员 @分身 静默挡下并进敲门栏')
+                  )
+                )
+              )
             )
           ]
         ),
@@ -681,8 +804,8 @@ export function PersonModal({
 
         h('div', { className: 'field-group' },
           h('label', { className: 'choice-row' },
-            h('input', { type: 'checkbox', checked: digest, onChange: e => setDigest(e.target.checked) }),
-            h('span', null, '每天 09:00 顺带发一份核心指标早报给他')
+            h('input', { type: 'checkbox', checked: allowScripts, onChange: e => setAllowScripts(e.target.checked) }),
+            h('span', null, '允许分身为他运行只读核算脚本（关闭则沙箱仅挂载纯文档与表格，物理剔除脚本）')
           ),
           h('label', { className: 'choice-row' },
             h('input', { type: 'checkbox', checked: enabled, onChange: e => setEnabled(e.target.checked) }),
@@ -795,61 +918,75 @@ export function InviteModal({
           )
         ),
 
-        chId === 'ch-wechat' && h('div', { className: 'field-group' },
-          h('span', { className: 'field-label' }, '专属微信一对一绑定二维码（对方微信扫一扫即锁定，5 分钟内有效）'),
-          h('div', { className: 'invite-qr-box' },
-            h('div', { id: 'inviteQrSvgWrap', className: 'invite-qr-svg', 'aria-label': '专属微信绑定二维码' },
-              person.qrSvg
-                ? h('img', {
-                    src: `data:image/svg+xml;utf8,${encodeURIComponent(person.qrSvg)}`,
-                    alt: '专属微信绑定二维码',
-                    style: { width: '100%', height: '100%', display: 'block', borderRadius: '0.375rem' }
-                  })
-                : h(QrCodeMatrixSvg, { seed: `${person.id}:${person.qrToken || person.name}` })
-            ),
-            h('div', { className: 'invite-qr-info' },
-              h('div', null,
-                h('span', {
-                  id: 'wechatQrStatusPill',
-                  className: person.wechatBound ? 'status-pill status-pill--ok' : 'status-pill'
-                }, person.wechatBound ? '已完成一对一微信绑定' : '等待对方微信扫码 · 05:00 有效')
-              ),
-              h('p', { className: 'launch-muted-note' },
-                person.wechatBound
-                  ? `${person.name} 的微信账号已与当前只读白名单绑定成功；对方现在发来的消息将按「${modeLabelText(person.mode)}」处理，其他好友完全无感。`
-                  : `此二维码仅限 ${person.name} 单人单次绑定，扫码并点击确认后立即失效；未入名单的其他微信好友完全看不到你的工作分身。`
-              ),
-              h('div', { className: 'action-row' },
-                h('button', {
-                  type: 'button',
-                  id: 'btnRefreshWechatQr',
-                  className: 'tw-btn tw-btn--subtle tw-btn--sm',
-                  disabled: busy,
-                  onClick: async () => {
-                    await onAction('issue_wechat_qr', { personId: person.id });
-                    onToast?.('已刷新 5 分钟微信一对一绑定二维码');
-                  }
-                }, '刷新二维码'),
-                !person.wechatBound && h('button', {
-                  type: 'button',
-                  id: 'btnSimWechatScan',
-                  className: 'tw-btn tw-btn--paper tw-btn--sm',
-                  disabled: busy,
-                  onClick: async () => {
-                    await onAction('confirm_wechat_scan', { personId: person.id, qrToken: person.qrToken });
-                    onToast?.(`已模拟 ${person.name} 微信扫码绑定，白名单已生效`);
-                  }
-                }, '模拟对方已扫码锁定')
+        chId === 'ch-wechat' && (person.pairCode && !person.qrSvg
+          ? h('div', { className: 'field-group' },
+              h('span', { className: 'field-label' }, '个人微信一对一白名单配对口令（支持同时服务多位联系人，互不覆盖）'),
+              h('div', { className: 'invite-pair-box' },
+                h('div', null,
+                  h('div', { className: 'invite-pair-hint' }, '对方用微信向你的分身发送以下一次性口令完成绑定：'),
+                  h('div', { id: 'invitePairCode', className: 'invite-pair-code' }, person.pairCode)
+                ),
+                h('span', { className: 'copy-wrap' },
+                  h('button', {
+                    type: 'button',
+                    id: 'btnCopyPairCode',
+                    className: 'tw-btn tw-btn--subtle tw-btn--sm',
+                    onClick: () => copyToClipboard(person.pairCode || '', msg => setPairCopyTip(msg))
+                  }, '复制配对码'),
+                  pairCopyTip && h('span', { className: 'copy-tip', role: 'status' }, pairCopyTip)
+                )
               )
             )
-          )
+          : h('div', { className: 'field-group' },
+              h('span', { className: 'field-label' }, '微信 iLink 绑定二维码（5 分钟内有效）'),
+              h('div', { className: 'invite-qr-box' },
+                h('div', { id: 'inviteQrSvgWrap', className: 'invite-qr-svg', 'aria-label': '专属微信绑定二维码' },
+                  person.qrSvg
+                    ? h('img', {
+                        src: `data:image/svg+xml;utf8,${encodeURIComponent(person.qrSvg)}`,
+                        alt: '专属微信绑定二维码',
+                        style: { width: '100%', height: '100%', display: 'block', borderRadius: '0.375rem' }
+                      })
+                    : h(QrCodeMatrixSvg, { seed: `${person.id}:${person.qrToken || person.name}` })
+                ),
+                h('div', { className: 'invite-qr-info' },
+                  h('div', null,
+                    h('span', {
+                      id: 'wechatQrStatusPill',
+                      className: person.wechatBound ? 'status-pill status-pill--ok' : 'status-pill'
+                    }, person.wechatBound ? '已完成一对一微信绑定' : '等待微信扫码确认 · 05:00 有效')
+                  ),
+                  h('p', { className: 'launch-muted-note' },
+                    person.wechatBound
+                      ? `${person.name} 的微信账号已与当前只读白名单绑定成功；对方现在发来的消息将按「${modeLabelText(person.mode)}」处理，其他好友完全无感。`
+                      : '扫码并点击确认后即激活微信 iLink 底座并锁定白名单；后续新增其他微信联系人将直接走配对口令或敲门准入，绝不互相覆盖。'
+                  ),
+                  h('div', { className: 'action-row' },
+                    h('button', {
+                      type: 'button',
+                      id: 'btnRefreshWechatQr',
+                      className: 'tw-btn tw-btn--subtle tw-btn--sm',
+                      disabled: busy,
+                      onClick: async () => {
+                        await onAction('issue_wechat_qr', { personId: person.id });
+                        onToast?.('已刷新 5 分钟微信绑定二维码');
+                      }
+                    }, '刷新二维码')
+                  )
+                )
+              )
+            )
         ),
 
         (chId === 'ch-feishu' || chId === 'ch-wecom' || chId === 'ch-slack') && h('div', { className: 'field-group' },
           h('span', { className: 'field-label' }, `${ch.shortLabel || person.channel} 接入凭证与对方激活步骤`),
-          !isGroupMode && h('div', { className: 'invite-pair-box' },
+          (!isGroupMode || (!person.externalChatId && person.pairCode)) && h('div', { className: 'invite-pair-box' },
             h('div', null,
-              h('div', { className: 'invite-pair-hint' }, '对方私聊机器人发送以下一次性口令完成绑定：'),
+              h('div', { className: 'invite-pair-hint' },
+                isGroupMode
+                  ? '在目标群内 @机器人 发送以下群激活口令即可自动锁定真实群 ID（免手工查群 ID）：'
+                  : '对方私聊机器人发送以下一次性口令完成绑定：'
+              ),
               h('div', { id: 'invitePairCode', className: 'invite-pair-code' }, person.pairCode || '待重置')
             ),
             h('span', { className: 'copy-wrap' },
@@ -858,16 +995,18 @@ export function InviteModal({
                 id: 'btnCopyPairCode',
                 className: 'tw-btn tw-btn--subtle tw-btn--sm',
                 onClick: () => copyToClipboard(person.pairCode || '', msg => setPairCopyTip(msg))
-              }, '复制配对码'),
+              }, '复制口令'),
               pairCopyTip && h('span', { className: 'copy-tip', role: 'status' }, pairCopyTip)
             )
           ),
           h('div', { className: 'invite-bot-guide' },
             isGroupMode
               ? [
-                  h('strong', { key: 't' }, '群聊白名单模式（免私聊配对）：'),
-                  h('div', { key: 's1' }, `1. 确保已在「${person.channelHandle || '指定群聊'}」添加机器人「${ch.botName || '工作分身'}」；`),
-                  h('div', { key: 's2' }, `2. 对方在群内 @${ch.botName || '工作分身'} 提问即可触发；其他未入白名单群聊完全静默。`)
+                  h('strong', { key: 't' }, person.externalChatId ? '群聊白名单已绑定真实群 ID：' : '群聊白名单一步激活机制：'),
+                  h('div', { key: 's1' }, `1. 确保已在「${person.channelHandle || '目标群聊'}」添加机器人「${ch.botName || '工作分身'}」；`),
+                  h('div', { key: 's2' }, person.externalChatId
+                    ? `2. 已绑定群 ID，群成员在群内 @${ch.botName || '工作分身'} 提问即可触发；其他未入白名单群聊完全静默。`
+                    : `2. 在该群内 @${ch.botName || '工作分身'} 发送一次「${person.pairCode || '激活口令'}」即完成群 ID 绑定，之后 @机器人 即可提问。`)
                 ]
               : [
                   h('strong', { key: 't' }, '私聊一客一码防串扰机制：'),
@@ -898,24 +1037,13 @@ export function InviteModal({
             await onAction('regenerate_invite', { personId: person.id });
             onToast?.(chId === 'ch-web' ? '已签发新的专属试跑链接（旧链接作废）' : '已重置邀请凭证（旧凭证立即作废）');
           }
-        }, chId === 'ch-web' ? '重置短链接' : (chId === 'ch-wechat' ? '重置二维码' : '重置配对口令')),
+        }, chId === 'ch-web' ? '重置短链接' : '重置配对凭证'),
         h('button', {
           type: 'button',
           className: 'tw-btn tw-btn--paper',
           onClick: () => { onClose(); onOpenPreview(person.id, true); }
         }, '对方视角预览'),
-        h('button', { type: 'button', className: 'tw-btn tw-btn--ghost', onClick: onClose }, '稍后发送'),
-        h('button', {
-          type: 'button',
-          id: 'btnSimInviteFirstAsk',
-          className: 'tw-btn tw-btn--subtle',
-          disabled: busy,
-          onClick: async () => {
-            await onAction('simulate_inbound', { personId: person.id });
-            onClose();
-            onToast?.(`已模拟 ${person.name} 发起第 1 次提问`);
-          }
-        }, '模拟他点开并提第 1 问'),
+        h('button', { type: 'button', className: 'tw-btn tw-btn--ghost', onClick: onClose }, '关闭'),
         h('span', { className: 'copy-wrap' },
           h('button', {
             type: 'button',
@@ -935,6 +1063,7 @@ export function ChannelConfigModal({
   guide,
   scheme,
   busy,
+  onRefreshView,
   onClose,
   onAction,
   onToast
@@ -957,6 +1086,14 @@ export function ChannelConfigModal({
     setAgentId('');
     setLocalError('');
   }, [open, channel?.id]);
+
+  useEffect(() => {
+    if (!open || channel?.id !== 'ch-wechat' || channel?.wechatBotReady || !channel?.qrSvg || typeof onRefreshView !== 'function') return;
+    const timer = setInterval(() => {
+      void onRefreshView();
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [open, channel?.id, channel?.wechatBotReady, channel?.qrSvg, onRefreshView]);
 
   const isBot = channel && (channel.kind === 'bot_ws' || channel.kind === 'wecom_bot' || channel.kind === 'slack_socket');
   const activeGuide = guide?.modes ? guide.modes[wecomMode] : guide;
@@ -1010,11 +1147,11 @@ export function ChannelConfigModal({
             ? [
                 channel.id === 'ch-wechat'
                   ? h('div', { key: 'g', className: 'cfg-guide-box' },
-                      h('div', null, h('strong', null, '零公众号 / 零企业认证机制：'), '直接依托本机微信接入通道，为每位被服务对象生成 5 分钟有效的专属 1 对 1 扫码凭证。'),
+                      h('div', null, h('strong', null, '个人微信 iLink 底座（1 次扫码激活，支持多位白名单好友）：'), '零公众号或企业认证，扫 1 次码接通本机微信 iLink 通道后，所有联系人按配对口令或敲门记录独立准入，绝不互相顶号。'),
                       h('ol', { className: 'cfg-steps-ol' },
-                        h('li', null, '无需注册公众号或企微后台，也不用把全部好友放进来'),
-                        h('li', null, '在「服务对象」中新增个人微信对象并生成专属二维码'),
-                        h('li', null, '对方扫码确认后仅绑定该位联系人，其他微信联系人消息全部静默忽略')
+                        h('li', null, '点击下方生成 5 分钟激活二维码，用微信扫一扫并点击确认'),
+                        h('li', null, '底座激活后，前往「服务对象」为任意联系人签发一次性微信配对口令（WX-xxxx）'),
+                        h('li', null, '未在白名单内的其他微信好友发消息将静默挡下（0 模型消耗），你可在「敲门待准入」一键放行')
                       )
                     )
                   : h('div', { key: 'g', className: 'cfg-guide-box' },
@@ -1025,12 +1162,29 @@ export function ChannelConfigModal({
                         h('li', null, '试用结束一键拨动开关或到期自动失效，无需对方安装任何客户端')
                       )
                     ),
+                channel.id === 'ch-wechat' && channel.qrSvg && h('div', { key: 'wxqr', className: 'invite-qr-box' },
+                  h('div', { className: 'invite-qr-svg', 'aria-label': '微信 iLink 底座激活二维码' },
+                    h('img', {
+                      src: `data:image/svg+xml;utf8,${encodeURIComponent(channel.qrSvg)}`,
+                      alt: '微信 iLink 底座激活二维码',
+                      style: { width: '100%', height: '100%', display: 'block', borderRadius: '0.375rem' }
+                    })
+                  ),
+                  h('div', { className: 'invite-qr-info' },
+                    h('span', { className: channel.wechatBotReady ? 'status-pill status-pill--ok' : 'status-pill' },
+                      channel.wechatBotReady ? '微信 iLink 底座已激活' : '等待微信扫码确认 · 5 分钟有效'
+                    ),
+                    h('p', { className: 'launch-muted-note' }, channel.status || '扫码并确认后自动启动本机长轮询通道。')
+                  )
+                ),
                 h('div', { key: 'hint', className: 'field-hint-box' },
                   channel.id === 'ch-wechat'
-                    ? (channel.qrUrl
-                        ? `当前活跃扫码口令已生成（有效期 5 分钟）。状态：${channel.status}`
-                        : '点击下方即可生成 5 分钟个人微信专属扫码凭证，或直接在「服务对象」里指定具体对象发码。')
-                    : '内置网页通道随开随用，完全免费且无额外配置步骤。'
+                    ? (channel.wechatBotReady
+                        ? '本机微信 iLink 底座已在线：现在去「服务对象」新增微信联系人会自动签发 WX-xxxx 配对口令，无需重复扫码。'
+                        : (channel.qrUrl
+                            ? `当前活跃扫码凭证已生成（有效期 5 分钟）。状态：${channel.status}`
+                            : '点击下方按钮即可生成 5 分钟微信 iLink 底座激活二维码。'))
+                    : '内置网页通道随开随用，无额外配置步骤。'
                 )
               ]
             : [

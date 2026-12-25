@@ -3726,6 +3726,100 @@ dialog.tw-dlg .official-conn-status {
   color: var(--text);
   text-decoration: underline;
 }
+
+.tw-root .scope-picker-box {
+  margin-top: 0.625rem;
+  padding: 0.6875rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tw-root .scope-path-chips,
+dialog.tw-dlg .group-discover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tw-root .scope-path-chip,
+dialog.tw-dlg .group-discover-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.5625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.75rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tw-root .scope-path-chip.is-checked,
+dialog.tw-dlg .group-discover-chip.is-checked {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tw-root .scope-file-preview,
+dialog.tw-dlg .scope-file-preview {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tw-root .cand-rules-surface,
+.tw-root .knocks-surface {
+  margin-bottom: 0.875rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--accent-line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tw-root .cand-rules-head,
+.tw-root .knocks-head {
+  padding: 0.6875rem 1rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tw-root .cand-rule-row,
+.tw-root .knock-row {
+  padding: 0.6875rem 1rem;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tw-root .cand-rule-row:last-child,
+.tw-root .knock-row:last-child {
+  border-bottom: 0;
+}
+
+.tw-root .rule-source-tag {
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  color: var(--text-muted);
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
 `;
 function ensureTwinStyles() {
   if (typeof document === "undefined") return;
@@ -3743,6 +3837,7 @@ function ensureTwinStyles() {
 // src-client/api.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
+var CLIENT_VERSION = "0.7.0";
 var supportsDisplayTransitionCache;
 function canTransitionDisplay() {
   if (supportsDisplayTransitionCache !== void 0) return supportsDisplayTransitionCache;
@@ -3997,10 +4092,17 @@ function modeLabelText(mode) {
 function formatBindingText(p) {
   const chId = channelIdFromLabel(p?.channel);
   if (chId === "ch-web") return "\u72EC\u7ACB\u7F51\u9875\u94FE\u63A5 \xB7 \u4F1A\u8BDD\u9694\u79BB";
-  if (chId === "ch-wechat") return p?.wechatBound ? "\u5DF2\u626B\u7801\u7ED1\u5B9A\u4E00\u5BF9\u4E00\u5FAE\u4FE1" : "\u5F85\u626B 5 \u5206\u949F\u4E13\u5C5E\u4E8C\u7EF4\u7801\u9501\u5B9A";
-  if (p?.bindMode === "group_allow" || !p?.pairCode && p?.channelHandle) {
-    return p?.channelHandle ? `\u7FA4\u767D\u540D\u5355\uFF1A${p.channelHandle}` : "\u6307\u5B9A\u7FA4\u804A\u767D\u540D\u5355";
+  if (chId === "ch-wechat") {
+    if (p?.wechatBound || p?.externalSenderId) return "\u5DF2\u7ED1\u5B9A\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u767D\u540D\u5355";
+    if (p?.pairCode) return `\u5FAE\u4FE1\u914D\u5BF9\u53E3\u4EE4 ${p.pairCode}`;
+    return "\u5F85\u6FC0\u6D3B\u5FAE\u4FE1\u5E95\u5EA7\u6216\u53E3\u4EE4\u7ED1\u5B9A";
   }
+  if (p?.bindMode === "group_allow" || !p?.pairCode && p?.channelHandle) {
+    const label = p?.channelHandle || (p?.externalChatId ? "\u5DF2\u9009\u7FA4\u804A" : "\u6307\u5B9A\u7FA4\u804A");
+    const tag = p?.externalChatId ? "\u5DF2\u7ED1\u7FA4 ID" : p?.pairCode ? `\u5F85\u7FA4\u5185\u53D1 ${p.pairCode}` : "\u5F85\u6FC0\u6D3B";
+    return `\u7FA4\u767D\u540D\u5355\uFF1A${label}\uFF08${tag}\uFF09`;
+  }
+  if (p?.externalSenderId) return "\u5DF2\u7ED1\u5B9A\u4E00\u5BF9\u4E00\u79C1\u804A\u767D\u540D\u5355";
   if (p?.pairCode) return `\u79C1\u804A\u914D\u5BF9\u7801 ${p.pairCode}`;
   return "\u5DF2\u7B7E\u53D1\u914D\u5BF9\u6743\u9650";
 }
@@ -4176,16 +4278,23 @@ function buildInviteMessage(person, view) {
 \u6709\u4EFB\u4F55\u9700\u8981\u7EC6\u5316\u53E3\u5F84\u6216\u5BF9\u6BD4\u57FA\u7EBF\u7684\u5730\u65B9\uFF0C\u76F4\u63A5\u7ED9\u6211\u53CD\u9988\u5C31\u884C\u3002`;
   }
   if (chId === "ch-wechat") {
+    if (person.pairCode) {
+      return `\u4F60\u597D ${person.name}\uFF0C\u6211\u4E3A\u4F60\u5F00\u597D\u4E86\u5FAE\u4FE1\u5DE5\u4F5C\u5206\u8EAB\u300C${twinName}\u300D\uFF08\u5F00\u653E\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
+
+\u76F4\u63A5\u7ED9\u6211\u7684\u5DE5\u4F5C\u5206\u8EAB\u5FAE\u4FE1\u53D1\u9001\u914D\u5BF9\u53E3\u4EE4\u300C${person.pairCode}\u300D\u5373\u53EF\u7ED1\u5B9A 1 \u5BF9 1 \u767D\u540D\u5355\uFF1B\u7ED1\u5B9A\u540E\u76F4\u63A5\u53D1\u95EE\u9898\u8FC7\u6765\u5373\u53EF\uFF0C\u6D89\u654F\u660E\u7EC6\u4F1A\u5148\u8F6C\u6211\u672C\u4EBA\u70B9\u5934\u786E\u8BA4\u3002`;
+    }
     return `\u4F60\u597D ${person.name}\uFF0C\u6211\u4E3A\u4F60\u5F00\u597D\u4E86\u5FAE\u4FE1\u5DE5\u4F5C\u5206\u8EAB\u300C${twinName}\u300D\uFF08\u5F00\u653E\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
 
-\u8BF7\u7528\u5FAE\u4FE1\u626B\u4E00\u626B\u4E0B\u9762\u8FD9\u5F20 5 \u5206\u949F\u4E13\u5C5E\u7ED1\u5B9A\u7801\u5373\u53EF\u5EFA\u7ACB 1 \u5BF9 1 \u767D\u540D\u5355\uFF1B\u7ED1\u5B9A\u540E\u76F4\u63A5\u53D1\u95EE\u9898\u8FC7\u6765\u5373\u53EF\uFF0C\u6D89\u654F\u660E\u7EC6\u4F1A\u5148\u8F6C\u6211\u672C\u4EBA\u70B9\u5934\u786E\u8BA4\u3002`;
+\u8BF7\u7528\u5FAE\u4FE1\u626B\u4E00\u626B\u4E0B\u9762\u8FD9\u5F20 5 \u5206\u949F\u4E13\u5C5E\u7ED1\u5B9A\u7801\u6216\u7ED9\u6211\u53D1\u4E00\u53E5\u6572\u95E8\u6D88\u606F\u5373\u53EF\u5EFA\u7ACB 1 \u5BF9 1 \u767D\u540D\u5355\uFF0C\u6D89\u654F\u660E\u7EC6\u4F1A\u5148\u8F6C\u6211\u672C\u4EBA\u70B9\u5934\u786E\u8BA4\u3002`;
   }
   const botName = ch.botName || twinName;
   const chLabel = ch.shortLabel || person.channel || "\u534F\u4F5C\u9891\u9053";
   if (person.bindMode === "group_allow" || !person.pairCode && person.channelHandle) {
     const groupLabel = person.channelHandle || "\u4E13\u5C5E\u5DE5\u4F5C\u7FA4";
-    return `Hi ${person.name}\uFF0C\u5DF2\u5728 ${chLabel}\u300C${groupLabel}\u300D\u63A5\u5165\u5DE5\u4F5C\u5206\u8EAB\u300C${botName}\u300D\uFF08\u5F00\u653E\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
+    const activateLine = !person.externalChatId && person.pairCode ? `
+\u9996\u6B21\u6FC0\u6D3B\u8BF7\u5728\u7FA4\u5185 @${botName} \u53D1\u9001\u53E3\u4EE4\u300C${person.pairCode}\u300D\u9501\u5B9A\u672C\u7FA4\u767D\u540D\u5355\uFF1B\u4E4B\u540E\u76F4\u63A5\u5728\u7FA4\u91CC @${botName} \u63D0\u95EE\u5373\u53EF\u3002` : `
 \u76F4\u63A5\u5728\u7FA4\u91CC @${botName} \u63D0\u95EE\u5373\u53EF\u6838\u5BF9\u53E3\u5F84\u4E0E\u5F02\u5E38\u6CE2\u52A8\uFF1B\u82E5\u6211\u672C\u4EBA\u521A\u56DE\u590D\u8FC7\u5219\u5206\u8EAB\u4F1A\u81EA\u52A8\u6536\u58F0\u3002`;
+    return `Hi ${person.name}\uFF0C\u5DF2\u5728 ${chLabel}\u300C${groupLabel}\u300D\u63A5\u5165\u5DE5\u4F5C\u5206\u8EAB\u300C${botName}\u300D\uFF08\u5F00\u653E\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002${activateLine}`;
   }
   return `Hi ${person.name}\uFF0C\u5DF2\u5728 ${chLabel} \u4E3A\u4F60\u5F00\u901A\u300C${botName}\u300D\u4E00\u5BF9\u4E00\u767D\u540D\u5355\u6743\u9650\uFF08\u5F00\u653E\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
 \u8BF7\u5728 ${chLabel} \u641C\u7D22\u5E76\u79C1\u804A\u300C${botName}\u300D\uFF0C\u53D1\u9001\u4E00\u6B21\u6027\u914D\u5BF9\u53E3\u4EE4\u300C${person.pairCode || "\u5DF2\u7B7E\u53D1"}\u300D\u5B8C\u6210\u7ED1\u5B9A\u540E\u5373\u53EF\u5F00\u59CB\u63D0\u95EE\u3002`;
@@ -4464,7 +4573,13 @@ function PersonDrawer({
               "div",
               { className: "meta-kv-row" },
               h2("span", { className: "meta-kv-label" }, "\u5F00\u653E\u80FD\u529B"),
-              h2("span", { className: "meta-kv-val" }, `${capNames.join("\u3001") || "\u6682\u672A\u52FE\u9009"}${person.digest ? " \xB7 \u542B\u6BCF\u65E5 09:00 \u65E9\u62A5" : ""}`)
+              h2("span", { className: "meta-kv-val" }, capNames.join("\u3001") || "\u6682\u672A\u52FE\u9009")
+            ),
+            h2(
+              "div",
+              { className: "meta-kv-row" },
+              h2("span", { className: "meta-kv-label" }, "\u811A\u672C\u6743\u9650"),
+              h2("span", { className: "meta-kv-val" }, person.allowScripts !== false ? "\u5141\u8BB8\u8FD0\u884C\u53EA\u8BFB\u6838\u7B97\u811A\u672C" : "\u4EC5\u67E5\u9605\u7EAF\u6587\u6863\uFF08\u7269\u7406\u9694\u79BB\u811A\u672C\uFF09")
             ),
             h2(
               "div",
@@ -4628,13 +4743,18 @@ function PersonModal({
   const [expiry, setExpiry] = (0, import_react2.useState)("\u5269 7 \u5929\u8BD5\u7528");
   const [bindMode, setBindMode] = (0, import_react2.useState)("dm_pair");
   const [channelHandle, setChannelHandle] = (0, import_react2.useState)("");
+  const [externalChatId, setExternalChatId] = (0, import_react2.useState)("");
+  const [groupMemberMode, setGroupMemberMode] = (0, import_react2.useState)("all_members");
+  const [discoveredGroups, setDiscoveredGroups] = (0, import_react2.useState)([]);
+  const [knockId, setKnockId] = (0, import_react2.useState)("");
   const [mode, setMode] = (0, import_react2.useState)("confirm");
   const [caps, setCaps] = (0, import_react2.useState)([]);
-  const [digest, setDigest] = (0, import_react2.useState)(true);
+  const [allowScripts, setAllowScripts] = (0, import_react2.useState)(true);
   const [enabled, setEnabled] = (0, import_react2.useState)(true);
   const [note, setNote] = (0, import_react2.useState)("");
   (0, import_react2.useEffect)(() => {
     if (!open) return;
+    setDiscoveredGroups([]);
     if (initialDraft) {
       setName(initialDraft.name || "");
       setRole(initialDraft.role || "\u5916\u90E8\u8BD5\u7528\u5BF9\u8C61");
@@ -4642,13 +4762,18 @@ function PersonModal({
       setExpiry(initialDraft.expiry || "\u5269 7 \u5929\u8BD5\u7528");
       setBindMode(initialDraft.bindMode || "dm_pair");
       setChannelHandle(initialDraft.channelHandle || "");
+      setExternalChatId(initialDraft.externalChatId || "");
+      setGroupMemberMode(initialDraft.groupMemberMode || "all_members");
+      setKnockId(initialDraft.knockId || "");
       setMode(initialDraft.mode || "confirm");
-      setCaps(Array.isArray(initialDraft.caps) ? initialDraft.caps : []);
-      setDigest(Boolean(initialDraft.digest));
-      setEnabled(Boolean(initialDraft.enabled));
+      const defaultCaps = (view?.capabilities || []).filter((c) => c.enabled).slice(0, 3).map((c) => c.id);
+      setCaps(Array.isArray(initialDraft.caps) && initialDraft.caps.length > 0 ? initialDraft.caps : defaultCaps);
+      setAllowScripts(initialDraft.allowScripts !== false);
+      setEnabled(initialDraft.enabled !== false);
       setNote(initialDraft.note || "");
       return;
     }
+    setKnockId("");
     if (editingPerson) {
       setName(editingPerson.name || "");
       setRole(editingPerson.role || "\u5916\u90E8\u8BD5\u7528\u5BF9\u8C61");
@@ -4659,9 +4784,11 @@ function PersonModal({
       setExpiry(editingPerson.expiry || "\u5269 7 \u5929\u8BD5\u7528");
       setBindMode(editingPerson.bindMode === "group_allow" ? "group_allow" : "dm_pair");
       setChannelHandle(editingPerson.channelHandle || "");
+      setExternalChatId(editingPerson.externalChatId || "");
+      setGroupMemberMode(editingPerson.groupMemberMode === "allowlist_only" ? "allowlist_only" : "all_members");
       setMode(editingPerson.mode || "confirm");
       setCaps(Array.isArray(editingPerson.caps) ? editingPerson.caps : []);
-      setDigest(Boolean(editingPerson.digest));
+      setAllowScripts(editingPerson.allowScripts !== false);
       setEnabled(Boolean(editingPerson.enabled));
       setNote(editingPerson.note || "");
       return;
@@ -4672,20 +4799,42 @@ function PersonModal({
     setExpiry("\u5269 7 \u5929\u8BD5\u7528");
     setBindMode("dm_pair");
     setChannelHandle("");
+    setExternalChatId("");
+    setGroupMemberMode("all_members");
     setMode("confirm");
     setCaps((view?.capabilities || []).filter((c) => c.enabled).slice(0, 3).map((c) => c.id));
-    setDigest(false);
+    setAllowScripts(true);
     setEnabled(true);
     setNote("");
   }, [open, editingPerson?.id, draftNonce]);
   const targetChId = channelIdFromLabel(channel);
-  const targetCh = (view?.channels || []).find((c) => c.id === targetChId) || { id: "ch-web", configured: true, shortLabel: "\u7F51\u9875" };
+  const targetCh = (view?.channels || []).find((c) => c.id === targetChId) || { id: "ch-web", configured: true, inboundReady: true, shortLabel: "\u7F51\u9875" };
   const isBot = targetChId === "ch-feishu" || targetChId === "ch-wecom" || targetChId === "ch-slack";
   const botUnconfigured = isBot && !targetCh.configured;
+  const wecomOutboundOnly = targetChId === "ch-wecom" && targetCh.configured && targetCh.inboundReady === false;
+  const wechatNeedsBotInit = targetChId === "ch-wechat" && !targetCh.wechatBotReady && !knockId;
+  (0, import_react2.useEffect)(() => {
+    if (!open || !isBot || botUnconfigured || bindMode !== "group_allow") return;
+    let alive = true;
+    fetch("/api/agent_twin/action", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "discover_channel_groups", channelId: targetChId })
+    }).then((r) => r.json()).then((json) => {
+      if (alive && Array.isArray(json?.result?.groups)) {
+        setDiscoveredGroups(json.result.groups);
+      }
+    }).catch(() => {
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, isBot, botUnconfigured, bindMode, targetChId]);
   const handleLabelMap = {
-    "ch-feishu": { label: "\u5141\u8BB8\u4ECB\u5165\u7684\u98DE\u4E66\u7FA4\u804A\u540D\u79F0\u6216\u7FA4 ID", ph: "\u4F8B\u5982\uFF1A\u9879\u76EE\u8054\u5408\u5BF9\u9F50\u7FA4" },
-    "ch-wecom": { label: "\u5141\u8BB8\u4ECB\u5165\u7684\u4F01\u5FAE\u5916\u90E8\u7FA4\u540D\u79F0", ph: "\u4F8B\u5982\uFF1A\u9879\u76EE\u5916\u90E8\u8BD5\u8DD1\u7FA4" },
-    "ch-slack": { label: "\u5141\u8BB8\u4ECB\u5165\u7684 Slack \u9891\u9053\u540D\u79F0", ph: "\u4F8B\u5982\uFF1A#ext-growth" }
+    "ch-feishu": { label: "\u7FA4\u804A\u5907\u6CE8\u540D\u79F0\uFF08\u914D\u5408\u4E0A\u65B9\u9009\u7FA4\u6216\u53D1\u9001\u7FA4\u6FC0\u6D3B\u53E3\u4EE4\u81EA\u52A8\u7ED1\u771F\u5B9E\u7FA4 ID\uFF09", ph: "\u4F8B\u5982\uFF1A\u9879\u76EE\u8054\u5408\u5BF9\u9F50\u7FA4" },
+    "ch-wecom": { label: "\u4F01\u5FAE\u7FA4\u5907\u6CE8\u540D\u79F0\uFF08\u53D1\u9001\u7FA4\u6FC0\u6D3B\u53E3\u4EE4\u81EA\u52A8\u7ED1\u771F\u5B9E\u7FA4 ID\uFF09", ph: "\u4F8B\u5982\uFF1A\u9879\u76EE\u5916\u90E8\u8BD5\u8DD1\u7FA4" },
+    "ch-slack": { label: "Slack \u9891\u9053\u540D\u79F0\uFF08\u53EF\u76F4\u63A5\u4ECE\u4E0A\u65B9\u5DF2\u5165\u9891\u9053\u70B9\u9009\uFF09", ph: "\u4F8B\u5982\uFF1A#ext-growth" }
   };
   const hSpec = handleLabelMap[targetChId] || { label: "\u767D\u540D\u5355\u7FA4\u804A / \u9891\u9053\u540D", ph: "\u4F8B\u5982\uFF1A#ext-project" };
   async function submitForm(ev) {
@@ -4698,15 +4847,18 @@ function PersonModal({
     await onSavePerson({
       isEdit: Boolean(editingPerson),
       personId: editingPerson?.id,
+      knockId: knockId || void 0,
       name: name.trim(),
       role: role.trim() || "\u5916\u90E8\u8BD5\u7528\u5BF9\u8C61",
       channel,
       expiry,
       bindMode: isBot ? bindMode : targetCh.kind,
       channelHandle: isBot && bindMode === "group_allow" ? channelHandle.trim() : "",
+      externalChatId: isBot && bindMode === "group_allow" ? externalChatId.trim() : void 0,
+      groupMemberMode: isBot && bindMode === "group_allow" ? groupMemberMode : void 0,
       mode,
       caps,
-      digest,
+      allowScripts,
       enabled,
       note: note.trim()
     });
@@ -4789,7 +4941,7 @@ function PersonModal({
                 onChange: (e) => setChannel(e.target.value)
               },
               h2("option", { value: "\u514D\u88C5\u8BD5\u7528\u7F51\u9875" }, "\u514D\u88C5\u8BD5\u7528\u7F51\u9875\uFF08\u514D\u914D\u7F6E \xB7 \u751F\u6210\u4E13\u5C5E\u8BD5\u8DD1\u94FE\u63A5\uFF09"),
-              h2("option", { value: "\u4E2A\u4EBA\u5FAE\u4FE1" }, "\u4E2A\u4EBA\u5FAE\u4FE1\uFF08\u514D\u914D\u7F6E \xB7 \u751F\u6210\u4E00\u5BF9\u4E00\u626B\u7801\u4E8C\u7EF4\u7801\uFF09"),
+              h2("option", { value: "\u4E2A\u4EBA\u5FAE\u4FE1" }, "\u4E2A\u4EBA\u5FAE\u4FE1\uFF081 \u6B21\u626B\u7801\u6FC0\u6D3B \xB7 \u591A\u4EBA\u914D\u5BF9\u53E3\u4EE4\u767D\u540D\u5355\uFF09"),
               h2("option", { value: "\u98DE\u4E66" }, "\u98DE\u4E66 / Lark\uFF08\u914D\u5BF9\u7801\u79C1\u804A \u6216 \u6307\u5B9A\u9879\u76EE\u7FA4\uFF09"),
               h2("option", { value: "\u4F01\u4E1A\u5FAE\u4FE1" }, "\u4F01\u4E1A\u5FAE\u4FE1\uFF08\u5BA2\u6237\u4E92\u901A\u7FA4 \u6216 \u6210\u5458\u914D\u5BF9\u7801\uFF09"),
               h2("option", { value: "\u5408\u4F5C\u65B9 Slack" }, "Slack\uFF08\u6307\u5B9A\u9891\u9053\u767D\u540D\u5355 \u6216 \u6210\u5458\u914D\u5BF9\u7801\uFF09")
@@ -4819,10 +4971,77 @@ function PersonModal({
         h2(
           "div",
           { className: "field-group" },
+          knockId && h2(
+            "div",
+            { className: "field-hint-box", style: { borderColor: "var(--accent-line)", background: "var(--accent-soft)" } },
+            "\u5DF2\u5173\u8054\u521A\u624D\u6572\u95E8\u6D88\u606F\u7684\u771F\u5B9E\u53D1\u9001\u4EBA/\u7FA4 ID\uFF1A\u70B9\u51FB\u4FDD\u5B58\u5373\u53EF\u76F4\u63A5\u52A0\u5165\u767D\u540D\u5355\u751F\u6548\uFF0C\u65E0\u9700\u5BF9\u65B9\u518D\u8F93\u5165\u914D\u5BF9\u53E3\u4EE4\u3002"
+          ),
           h2(
             "div",
             { className: "field-hint-box" },
-            targetChId === "ch-web" ? "\u4FDD\u5B58\u540E\u81EA\u52A8\u751F\u6210\u72EC\u7ACB\u7F51\u9875\u94FE\u63A5\uFF1A\u5BF9\u65B9\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u53EF\u63D0\u95EE\uFF0C\u65E0\u9700\u767B\u5F55\uFF0C\u4F1A\u8BDD\u6570\u636E\u4E0E\u4ED6\u4EBA\u4E25\u683C\u9694\u79BB\u3002" : targetChId === "ch-wechat" ? "\u96F6\u516C\u4F17\u53F7\u6CE8\u518C\uFF1A\u4FDD\u5B58\u540E\u751F\u6210 5 \u5206\u949F\u6709\u6548\u7684\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u7ED1\u5B9A\u4E8C\u7EF4\u7801\uFF0C\u5BF9\u65B9\u5FAE\u4FE1\u626B\u7801\u9501\u5B9A\u540E\u624D\u53EF\u5BF9\u8BDD\uFF0C\u964C\u751F\u4EBA\u96F6\u54CD\u5E94\u3002" : botUnconfigured ? `\u5C1A\u672A\u63A5\u5165\u300C${targetCh.name}\u300D\u3002\u53EA\u9700 1 \u6B21\u586B\u5165\u5F00\u653E\u5E73\u53F0\u51ED\u8BC1\u5F00\u542F\u672C\u673A\u957F\u8FDE\u63A5\uFF08\u514D\u516C\u7F51\u670D\u52A1\u5668\uFF09\uFF0C\u968F\u540E\u5373\u53EF\u4E3A\u5BF9\u8C61\u53D1\u914D\u5BF9\u7801\u6216\u7ED1\u5B9A\u7FA4\u804A\u3002` : bindMode === "group_allow" ? `\u4EC5\u5728\u6307\u5B9A\u7FA4\u804A/\u9891\u9053\u5185 @ ${targetCh.botName || "\u5206\u8EAB"} \u65F6\u624D\u4ECB\u5165\u6838\u6570\uFF1B\u82E5\u4F60\u672C\u4EBA 15 \u5206\u949F\u5185\u521A\u53D1\u8A00\u4F1A\u81EA\u52A8\u6536\u58F0\u3002` : "\u4FDD\u5B58\u540E\u5373\u523B\u751F\u6210\u552F\u4E00\u79C1\u804A\u914D\u5BF9\u53E3\u4EE4\uFF0C\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u8BE5\u53E3\u4EE4\u540E\u624D\u6B63\u5F0F\u7ED1\u5B9A\u767D\u540D\u5355\u3002"
+            targetChId === "ch-web" ? "\u4FDD\u5B58\u540E\u81EA\u52A8\u751F\u6210\u72EC\u7ACB\u7F51\u9875\u94FE\u63A5\uFF1A\u5BF9\u65B9\u6D4F\u89C8\u5668\u6253\u5F00\u5373\u53EF\u63D0\u95EE\uFF0C\u65E0\u9700\u767B\u5F55\uFF0C\u4F1A\u8BDD\u6570\u636E\u4E0E\u4ED6\u4EBA\u4E25\u683C\u9694\u79BB\u3002" : targetChId === "ch-wechat" ? targetCh.wechatBotReady ? "\u672C\u673A\u5FAE\u4FE1 iLink \u5E95\u5EA7\u5DF2\u5C31\u7EEA\uFF1A\u4FDD\u5B58\u540E\u751F\u6210\u4E00\u6B21\u6027\u5FAE\u4FE1\u914D\u5BF9\u53E3\u4EE4\uFF08WX-xxxx\uFF09\uFF0C\u53EF\u540C\u65F6\u7ED1\u5B9A\u591A\u4F4D\u5FAE\u4FE1\u767D\u540D\u5355\u597D\u53CB\u800C\u4E92\u4E0D\u8986\u76D6\u3002" : "\u9996\u6B21\u4F7F\u7528\u4E2A\u4EBA\u5FAE\u4FE1\uFF1A\u53EF\u5148\u7528\u4F60\u7684\u5FAE\u4FE1\u626B 1 \u6B21\u7801\u6FC0\u6D3B\u672C\u673A iLink \u5E95\u5EA7\uFF0C\u4E4B\u540E\u591A\u4F4D\u8054\u7CFB\u4EBA\u5747\u53EF\u8D70\u914D\u5BF9\u53E3\u4EE4\u6216\u6572\u95E8\u51C6\u5165\u3002" : botUnconfigured ? `\u5C1A\u672A\u63A5\u5165\u300C${targetCh.name}\u300D\u3002\u53EA\u9700 1 \u6B21\u586B\u5165\u5F00\u653E\u5E73\u53F0\u51ED\u8BC1\u5F00\u542F\u672C\u673A\u957F\u8FDE\u63A5\uFF08\u514D\u516C\u7F51\u670D\u52A1\u5668\uFF09\uFF0C\u968F\u540E\u5373\u53EF\u4E3A\u5BF9\u8C61\u53D1\u914D\u5BF9\u7801\u6216\u7ED1\u5B9A\u7FA4\u804A\u3002` : bindMode === "group_allow" ? `\u53EF\u76F4\u63A5\u70B9\u9009\u5DF2\u5165\u7FA4\u804A\u6216\u901A\u8FC7\u7FA4\u5185\u53D1\u9001\u4E00\u6B21\u6FC0\u6D3B\u53E3\u4EE4\u9501\u5B9A\u771F\u5B9E\u7FA4 ID\uFF1B\u82E5\u4F60\u672C\u4EBA 15 \u5206\u949F\u5185\u521A\u53D1\u8A00\u4F1A\u81EA\u52A8\u6536\u58F0\u3002` : "\u4FDD\u5B58\u540E\u5373\u523B\u751F\u6210\u552F\u4E00\u79C1\u804A\u914D\u5BF9\u53E3\u4EE4\uFF0C\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u8BE5\u53E3\u4EE4\u540E\u624D\u6B63\u5F0F\u7ED1\u5B9A\u767D\u540D\u5355\u3002"
+          ),
+          wechatNeedsBotInit && h2(
+            "div",
+            { className: "field-warn-box" },
+            h2("div", null, h2("strong", null, "\u5EFA\u8BAE\u5148\u626B 1 \u6B21\u7801\u6FC0\u6D3B\u672C\u673A\u5FAE\u4FE1 iLink \u5E95\u5EA7")),
+            h2(
+              "div",
+              { style: { color: "var(--text-secondary)" } },
+              "\u6FC0\u6D3B\u5E95\u5EA7\u540E\uFF0C\u6240\u6709\u5FAE\u4FE1\u670D\u52A1\u5BF9\u8C61\u5171\u4EAB\u540C\u4E00\u6761\u957F\u8F6E\u8BE2\u901A\u9053\uFF0C\u7ED1\u5B9A\u7B2C 2 \u4F4D\u3001\u7B2C 3 \u4F4D\u8054\u7CFB\u4EBA\u65F6\u7EDD\u4E0D\u4F1A\u8986\u76D6\u524D\u4E00\u4F4D\u3002"
+            ),
+            h2("button", {
+              type: "button",
+              className: "tw-btn tw-btn--subtle tw-btn--sm",
+              onClick: () => onJumpChannelConfig("ch-wechat", {
+                personId: editingPerson?.id || "",
+                knockId,
+                name,
+                role,
+                channel,
+                expiry,
+                bindMode,
+                channelHandle,
+                externalChatId,
+                groupMemberMode,
+                mode,
+                caps,
+                allowScripts,
+                enabled,
+                note
+              })
+            }, "\u5148\u53BB\u626B\u7801\u6FC0\u6D3B\u5FAE\u4FE1\u5E95\u5EA7")
+          ),
+          wecomOutboundOnly && h2(
+            "div",
+            { className: "field-warn-box" },
+            h2("div", null, h2("strong", null, "\u5F53\u524D\u4F01\u4E1A\u5FAE\u4FE1\u4EC5\u63A5\u901A\u4E86\u51FA\u7AD9\u63A8\u9001\uFF0C\u5C1A\u672A\u63A5\u901A\u6536\u6D88\u606F\u957F\u8FDE\u63A5")),
+            h2(
+              "div",
+              { style: { color: "var(--text-secondary)" } },
+              "\u5B98\u65B9\u4F01\u5FAE\u63D2\u4EF6\u4E0E\u81EA\u5EFA\u5E94\u7528\u65E0\u5165\u7AD9\u6D88\u606F\u6D41\uFF1B\u8BF7\u8865\u5145\u4F01\u5FAE\u300C\u667A\u80FD\u673A\u5668\u4EBA\u957F\u8FDE\u63A5\u300DBot ID \u4E0E Secret\uFF0C\u5BF9\u65B9\u53D1\u6D88\u606F\u5206\u8EAB\u624D\u80FD\u6536\u5230\u3002"
+            ),
+            h2("button", {
+              type: "button",
+              className: "tw-btn tw-btn--primary tw-btn--sm",
+              onClick: () => onJumpChannelConfig("ch-wecom", {
+                personId: editingPerson?.id || "",
+                knockId,
+                name,
+                role,
+                channel,
+                expiry,
+                bindMode,
+                channelHandle,
+                externalChatId,
+                groupMemberMode,
+                mode,
+                caps,
+                allowScripts,
+                enabled,
+                note
+              })
+            }, "\u53BB\u914D\u7F6E\u4F01\u5FAE\u667A\u80FD\u673A\u5668\u4EBA\u957F\u8FDE\u63A5")
           ),
           botUnconfigured && h2(
             "div",
@@ -4838,15 +5057,18 @@ function PersonModal({
               className: "tw-btn tw-btn--primary tw-btn--sm",
               onClick: () => onJumpChannelConfig(targetCh.id, {
                 personId: editingPerson?.id || "",
+                knockId,
                 name,
                 role,
                 channel,
                 expiry,
                 bindMode,
                 channelHandle,
+                externalChatId,
+                groupMemberMode,
                 mode,
                 caps,
-                digest,
+                allowScripts,
                 enabled,
                 note
               })
@@ -4870,13 +5092,36 @@ function PersonModal({
                   "label",
                   { className: "choice-row" },
                   h2("input", { type: "radio", name: "dlgBindMode", value: "group_allow", checked: bindMode === "group_allow", onChange: () => setBindMode("group_allow") }),
-                  h2("span", null, h2("strong", null, "\u6307\u5B9A\u7FA4\u804A / \u9891\u9053\u767D\u540D\u5355"), " \u2014 \u628A\u673A\u5668\u4EBA\u62C9\u8FDB\u7FA4\uFF0C\u4EC5\u8BE5\u767D\u540D\u5355\u7FA4\u5185 @\u5206\u8EAB \u624D\u4F1A\u4F5C\u7B54")
+                  h2("span", null, h2("strong", null, "\u6307\u5B9A\u7FA4\u804A / \u9891\u9053\u767D\u540D\u5355"), " \u2014 \u70B9\u9009\u5DF2\u5165\u7FA4\u804A\u6216\u7FA4\u5185\u53D1\u4E00\u6B21\u6FC0\u6D3B\u53E3\u4EE4\u7ED1\u5B9A\u7FA4 ID\uFF0C\u4EC5\u8BE5\u7FA4 @\u5206\u8EAB \u4F5C\u7B54")
                 )
               )
             ),
             bindMode === "group_allow" && h2(
               "div",
               { key: "bh", className: "field-group" },
+              discoveredGroups.length > 0 && h2(
+                "div",
+                { style: { marginBottom: "0.5rem" } },
+                h2("span", { className: "field-label" }, "\u4ECE\u673A\u5668\u4EBA\u5DF2\u6240\u5728\u7FA4\u804A / \u9891\u9053\u4E00\u952E\u70B9\u9009\uFF08\u81EA\u52A8\u7ED1\u5B9A\u771F\u5B9E\u7FA4 ID\uFF09\uFF1A"),
+                h2(
+                  "div",
+                  { className: "group-discover-chips" },
+                  discoveredGroups.map((g) => {
+                    const selected = externalChatId === g.chatId;
+                    return h2("button", {
+                      key: g.chatId,
+                      type: "button",
+                      className: selected ? "group-discover-chip is-checked" : "group-discover-chip",
+                      onClick: () => {
+                        setExternalChatId(selected ? "" : g.chatId);
+                        if (!selected && (!channelHandle || channelHandle === externalChatId)) {
+                          setChannelHandle(g.name);
+                        }
+                      }
+                    }, `${g.name}${selected ? "\uFF08\u5DF2\u7ED1\uFF09" : ""}`);
+                  })
+                )
+              ),
               h2("label", { className: "field-label", htmlFor: "dlgChannelHandle" }, hSpec.label),
               h2("input", {
                 id: "dlgChannelHandle",
@@ -4888,7 +5133,38 @@ function PersonModal({
                 autoCorrect: "off",
                 autoCapitalize: "none",
                 spellCheck: false
-              })
+              }),
+              h2(
+                "div",
+                { style: { marginTop: "0.5rem" } },
+                h2("span", { className: "field-label" }, "\u7FA4\u5185\u8C01\u53EF\u4EE5 @\u5206\u8EAB \u63D0\u95EE\uFF1F"),
+                h2(
+                  "div",
+                  { className: "radio-stack" },
+                  h2(
+                    "label",
+                    { className: "choice-row" },
+                    h2("input", {
+                      type: "radio",
+                      name: "dlgGroupMemberMode",
+                      checked: groupMemberMode !== "allowlist_only",
+                      onChange: () => setGroupMemberMode("all_members")
+                    }),
+                    h2("span", null, h2("strong", null, "\u8BE5\u767D\u540D\u5355\u7FA4\u5185\u6240\u6709\u6210\u5458"), " \u2014 \u5185\u90E8\u9879\u76EE\u7FA4\u63A8\u8350\uFF0C\u7FA4\u6210\u5458 @\u5206\u8EAB \u5747\u53EF\u67E5\u6570")
+                  ),
+                  h2(
+                    "label",
+                    { className: "choice-row" },
+                    h2("input", {
+                      type: "radio",
+                      name: "dlgGroupMemberMode",
+                      checked: groupMemberMode === "allowlist_only",
+                      onChange: () => setGroupMemberMode("allowlist_only")
+                    }),
+                    h2("span", null, h2("strong", null, "\u4EC5\u9650\u7FA4\u5185\u5DF2\u51C6\u5165\u6210\u5458\u767D\u540D\u5355"), " \u2014 \u542B\u5916\u90E8\u4EBA\u5458\u6DF7\u5408\u7FA4\u63A8\u8350\uFF0C\u672A\u51C6\u5165\u6210\u5458 @\u5206\u8EAB \u9759\u9ED8\u6321\u4E0B\u5E76\u8FDB\u6572\u95E8\u680F")
+                  )
+                )
+              )
             )
           ]
         ),
@@ -4946,8 +5222,8 @@ function PersonModal({
           h2(
             "label",
             { className: "choice-row" },
-            h2("input", { type: "checkbox", checked: digest, onChange: (e) => setDigest(e.target.checked) }),
-            h2("span", null, "\u6BCF\u5929 09:00 \u987A\u5E26\u53D1\u4E00\u4EFD\u6838\u5FC3\u6307\u6807\u65E9\u62A5\u7ED9\u4ED6")
+            h2("input", { type: "checkbox", checked: allowScripts, onChange: (e) => setAllowScripts(e.target.checked) }),
+            h2("span", null, "\u5141\u8BB8\u5206\u8EAB\u4E3A\u4ED6\u8FD0\u884C\u53EA\u8BFB\u6838\u7B97\u811A\u672C\uFF08\u5173\u95ED\u5219\u6C99\u7BB1\u4EC5\u6302\u8F7D\u7EAF\u6587\u6863\u4E0E\u8868\u683C\uFF0C\u7269\u7406\u5254\u9664\u811A\u672C\uFF09")
           ),
           h2(
             "label",
@@ -5075,10 +5351,35 @@ function InviteModal({
             )
           )
         ),
-        chId === "ch-wechat" && h2(
+        chId === "ch-wechat" && (person.pairCode && !person.qrSvg ? h2(
           "div",
           { className: "field-group" },
-          h2("span", { className: "field-label" }, "\u4E13\u5C5E\u5FAE\u4FE1\u4E00\u5BF9\u4E00\u7ED1\u5B9A\u4E8C\u7EF4\u7801\uFF08\u5BF9\u65B9\u5FAE\u4FE1\u626B\u4E00\u626B\u5373\u9501\u5B9A\uFF0C5 \u5206\u949F\u5185\u6709\u6548\uFF09"),
+          h2("span", { className: "field-label" }, "\u4E2A\u4EBA\u5FAE\u4FE1\u4E00\u5BF9\u4E00\u767D\u540D\u5355\u914D\u5BF9\u53E3\u4EE4\uFF08\u652F\u6301\u540C\u65F6\u670D\u52A1\u591A\u4F4D\u8054\u7CFB\u4EBA\uFF0C\u4E92\u4E0D\u8986\u76D6\uFF09"),
+          h2(
+            "div",
+            { className: "invite-pair-box" },
+            h2(
+              "div",
+              null,
+              h2("div", { className: "invite-pair-hint" }, "\u5BF9\u65B9\u7528\u5FAE\u4FE1\u5411\u4F60\u7684\u5206\u8EAB\u53D1\u9001\u4EE5\u4E0B\u4E00\u6B21\u6027\u53E3\u4EE4\u5B8C\u6210\u7ED1\u5B9A\uFF1A"),
+              h2("div", { id: "invitePairCode", className: "invite-pair-code" }, person.pairCode)
+            ),
+            h2(
+              "span",
+              { className: "copy-wrap" },
+              h2("button", {
+                type: "button",
+                id: "btnCopyPairCode",
+                className: "tw-btn tw-btn--subtle tw-btn--sm",
+                onClick: () => copyToClipboard(person.pairCode || "", (msg) => setPairCopyTip(msg))
+              }, "\u590D\u5236\u914D\u5BF9\u7801"),
+              pairCopyTip && h2("span", { className: "copy-tip", role: "status" }, pairCopyTip)
+            )
+          )
+        ) : h2(
+          "div",
+          { className: "field-group" },
+          h2("span", { className: "field-label" }, "\u5FAE\u4FE1 iLink \u7ED1\u5B9A\u4E8C\u7EF4\u7801\uFF085 \u5206\u949F\u5185\u6709\u6548\uFF09"),
           h2(
             "div",
             { className: "invite-qr-box" },
@@ -5100,12 +5401,12 @@ function InviteModal({
                 h2("span", {
                   id: "wechatQrStatusPill",
                   className: person.wechatBound ? "status-pill status-pill--ok" : "status-pill"
-                }, person.wechatBound ? "\u5DF2\u5B8C\u6210\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u7ED1\u5B9A" : "\u7B49\u5F85\u5BF9\u65B9\u5FAE\u4FE1\u626B\u7801 \xB7 05:00 \u6709\u6548")
+                }, person.wechatBound ? "\u5DF2\u5B8C\u6210\u4E00\u5BF9\u4E00\u5FAE\u4FE1\u7ED1\u5B9A" : "\u7B49\u5F85\u5FAE\u4FE1\u626B\u7801\u786E\u8BA4 \xB7 05:00 \u6709\u6548")
               ),
               h2(
                 "p",
                 { className: "launch-muted-note" },
-                person.wechatBound ? `${person.name} \u7684\u5FAE\u4FE1\u8D26\u53F7\u5DF2\u4E0E\u5F53\u524D\u53EA\u8BFB\u767D\u540D\u5355\u7ED1\u5B9A\u6210\u529F\uFF1B\u5BF9\u65B9\u73B0\u5728\u53D1\u6765\u7684\u6D88\u606F\u5C06\u6309\u300C${modeLabelText(person.mode)}\u300D\u5904\u7406\uFF0C\u5176\u4ED6\u597D\u53CB\u5B8C\u5168\u65E0\u611F\u3002` : `\u6B64\u4E8C\u7EF4\u7801\u4EC5\u9650 ${person.name} \u5355\u4EBA\u5355\u6B21\u7ED1\u5B9A\uFF0C\u626B\u7801\u5E76\u70B9\u51FB\u786E\u8BA4\u540E\u7ACB\u5373\u5931\u6548\uFF1B\u672A\u5165\u540D\u5355\u7684\u5176\u4ED6\u5FAE\u4FE1\u597D\u53CB\u5B8C\u5168\u770B\u4E0D\u5230\u4F60\u7684\u5DE5\u4F5C\u5206\u8EAB\u3002`
+                person.wechatBound ? `${person.name} \u7684\u5FAE\u4FE1\u8D26\u53F7\u5DF2\u4E0E\u5F53\u524D\u53EA\u8BFB\u767D\u540D\u5355\u7ED1\u5B9A\u6210\u529F\uFF1B\u5BF9\u65B9\u73B0\u5728\u53D1\u6765\u7684\u6D88\u606F\u5C06\u6309\u300C${modeLabelText(person.mode)}\u300D\u5904\u7406\uFF0C\u5176\u4ED6\u597D\u53CB\u5B8C\u5168\u65E0\u611F\u3002` : "\u626B\u7801\u5E76\u70B9\u51FB\u786E\u8BA4\u540E\u5373\u6FC0\u6D3B\u5FAE\u4FE1 iLink \u5E95\u5EA7\u5E76\u9501\u5B9A\u767D\u540D\u5355\uFF1B\u540E\u7EED\u65B0\u589E\u5176\u4ED6\u5FAE\u4FE1\u8054\u7CFB\u4EBA\u5C06\u76F4\u63A5\u8D70\u914D\u5BF9\u53E3\u4EE4\u6216\u6572\u95E8\u51C6\u5165\uFF0C\u7EDD\u4E0D\u4E92\u76F8\u8986\u76D6\u3002"
               ),
               h2(
                 "div",
@@ -5117,34 +5418,28 @@ function InviteModal({
                   disabled: busy,
                   onClick: async () => {
                     await onAction("issue_wechat_qr", { personId: person.id });
-                    onToast?.("\u5DF2\u5237\u65B0 5 \u5206\u949F\u5FAE\u4FE1\u4E00\u5BF9\u4E00\u7ED1\u5B9A\u4E8C\u7EF4\u7801");
+                    onToast?.("\u5DF2\u5237\u65B0 5 \u5206\u949F\u5FAE\u4FE1\u7ED1\u5B9A\u4E8C\u7EF4\u7801");
                   }
-                }, "\u5237\u65B0\u4E8C\u7EF4\u7801"),
-                !person.wechatBound && h2("button", {
-                  type: "button",
-                  id: "btnSimWechatScan",
-                  className: "tw-btn tw-btn--paper tw-btn--sm",
-                  disabled: busy,
-                  onClick: async () => {
-                    await onAction("confirm_wechat_scan", { personId: person.id, qrToken: person.qrToken });
-                    onToast?.(`\u5DF2\u6A21\u62DF ${person.name} \u5FAE\u4FE1\u626B\u7801\u7ED1\u5B9A\uFF0C\u767D\u540D\u5355\u5DF2\u751F\u6548`);
-                  }
-                }, "\u6A21\u62DF\u5BF9\u65B9\u5DF2\u626B\u7801\u9501\u5B9A")
+                }, "\u5237\u65B0\u4E8C\u7EF4\u7801")
               )
             )
           )
-        ),
+        )),
         (chId === "ch-feishu" || chId === "ch-wecom" || chId === "ch-slack") && h2(
           "div",
           { className: "field-group" },
           h2("span", { className: "field-label" }, `${ch.shortLabel || person.channel} \u63A5\u5165\u51ED\u8BC1\u4E0E\u5BF9\u65B9\u6FC0\u6D3B\u6B65\u9AA4`),
-          !isGroupMode && h2(
+          (!isGroupMode || !person.externalChatId && person.pairCode) && h2(
             "div",
             { className: "invite-pair-box" },
             h2(
               "div",
               null,
-              h2("div", { className: "invite-pair-hint" }, "\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u4EE5\u4E0B\u4E00\u6B21\u6027\u53E3\u4EE4\u5B8C\u6210\u7ED1\u5B9A\uFF1A"),
+              h2(
+                "div",
+                { className: "invite-pair-hint" },
+                isGroupMode ? "\u5728\u76EE\u6807\u7FA4\u5185 @\u673A\u5668\u4EBA \u53D1\u9001\u4EE5\u4E0B\u7FA4\u6FC0\u6D3B\u53E3\u4EE4\u5373\u53EF\u81EA\u52A8\u9501\u5B9A\u771F\u5B9E\u7FA4 ID\uFF08\u514D\u624B\u5DE5\u67E5\u7FA4 ID\uFF09\uFF1A" : "\u5BF9\u65B9\u79C1\u804A\u673A\u5668\u4EBA\u53D1\u9001\u4EE5\u4E0B\u4E00\u6B21\u6027\u53E3\u4EE4\u5B8C\u6210\u7ED1\u5B9A\uFF1A"
+              ),
               h2("div", { id: "invitePairCode", className: "invite-pair-code" }, person.pairCode || "\u5F85\u91CD\u7F6E")
             ),
             h2(
@@ -5155,7 +5450,7 @@ function InviteModal({
                 id: "btnCopyPairCode",
                 className: "tw-btn tw-btn--subtle tw-btn--sm",
                 onClick: () => copyToClipboard(person.pairCode || "", (msg) => setPairCopyTip(msg))
-              }, "\u590D\u5236\u914D\u5BF9\u7801"),
+              }, "\u590D\u5236\u53E3\u4EE4"),
               pairCopyTip && h2("span", { className: "copy-tip", role: "status" }, pairCopyTip)
             )
           ),
@@ -5163,9 +5458,9 @@ function InviteModal({
             "div",
             { className: "invite-bot-guide" },
             isGroupMode ? [
-              h2("strong", { key: "t" }, "\u7FA4\u804A\u767D\u540D\u5355\u6A21\u5F0F\uFF08\u514D\u79C1\u804A\u914D\u5BF9\uFF09\uFF1A"),
-              h2("div", { key: "s1" }, `1. \u786E\u4FDD\u5DF2\u5728\u300C${person.channelHandle || "\u6307\u5B9A\u7FA4\u804A"}\u300D\u6DFB\u52A0\u673A\u5668\u4EBA\u300C${ch.botName || "\u5DE5\u4F5C\u5206\u8EAB"}\u300D\uFF1B`),
-              h2("div", { key: "s2" }, `2. \u5BF9\u65B9\u5728\u7FA4\u5185 @${ch.botName || "\u5DE5\u4F5C\u5206\u8EAB"} \u63D0\u95EE\u5373\u53EF\u89E6\u53D1\uFF1B\u5176\u4ED6\u672A\u5165\u767D\u540D\u5355\u7FA4\u804A\u5B8C\u5168\u9759\u9ED8\u3002`)
+              h2("strong", { key: "t" }, person.externalChatId ? "\u7FA4\u804A\u767D\u540D\u5355\u5DF2\u7ED1\u5B9A\u771F\u5B9E\u7FA4 ID\uFF1A" : "\u7FA4\u804A\u767D\u540D\u5355\u4E00\u6B65\u6FC0\u6D3B\u673A\u5236\uFF1A"),
+              h2("div", { key: "s1" }, `1. \u786E\u4FDD\u5DF2\u5728\u300C${person.channelHandle || "\u76EE\u6807\u7FA4\u804A"}\u300D\u6DFB\u52A0\u673A\u5668\u4EBA\u300C${ch.botName || "\u5DE5\u4F5C\u5206\u8EAB"}\u300D\uFF1B`),
+              h2("div", { key: "s2" }, person.externalChatId ? `2. \u5DF2\u7ED1\u5B9A\u7FA4 ID\uFF0C\u7FA4\u6210\u5458\u5728\u7FA4\u5185 @${ch.botName || "\u5DE5\u4F5C\u5206\u8EAB"} \u63D0\u95EE\u5373\u53EF\u89E6\u53D1\uFF1B\u5176\u4ED6\u672A\u5165\u767D\u540D\u5355\u7FA4\u804A\u5B8C\u5168\u9759\u9ED8\u3002` : `2. \u5728\u8BE5\u7FA4\u5185 @${ch.botName || "\u5DE5\u4F5C\u5206\u8EAB"} \u53D1\u9001\u4E00\u6B21\u300C${person.pairCode || "\u6FC0\u6D3B\u53E3\u4EE4"}\u300D\u5373\u5B8C\u6210\u7FA4 ID \u7ED1\u5B9A\uFF0C\u4E4B\u540E @\u673A\u5668\u4EBA \u5373\u53EF\u63D0\u95EE\u3002`)
             ] : [
               h2("strong", { key: "t" }, "\u79C1\u804A\u4E00\u5BA2\u4E00\u7801\u9632\u4E32\u6270\u673A\u5236\uFF1A"),
               h2("div", { key: "s1" }, `1. \u628A\u914D\u5BF9\u53E3\u4EE4\u300C${person.pairCode || ""}\u300D\u4E0E\u4E0B\u65B9\u8BDD\u672F\u4E00\u5E76\u53D1\u7ED9 ${person.name}\uFF1B`),
@@ -5198,7 +5493,7 @@ function InviteModal({
             await onAction("regenerate_invite", { personId: person.id });
             onToast?.(chId === "ch-web" ? "\u5DF2\u7B7E\u53D1\u65B0\u7684\u4E13\u5C5E\u8BD5\u8DD1\u94FE\u63A5\uFF08\u65E7\u94FE\u63A5\u4F5C\u5E9F\uFF09" : "\u5DF2\u91CD\u7F6E\u9080\u8BF7\u51ED\u8BC1\uFF08\u65E7\u51ED\u8BC1\u7ACB\u5373\u4F5C\u5E9F\uFF09");
           }
-        }, chId === "ch-web" ? "\u91CD\u7F6E\u77ED\u94FE\u63A5" : chId === "ch-wechat" ? "\u91CD\u7F6E\u4E8C\u7EF4\u7801" : "\u91CD\u7F6E\u914D\u5BF9\u53E3\u4EE4"),
+        }, chId === "ch-web" ? "\u91CD\u7F6E\u77ED\u94FE\u63A5" : "\u91CD\u7F6E\u914D\u5BF9\u51ED\u8BC1"),
         h2("button", {
           type: "button",
           className: "tw-btn tw-btn--paper",
@@ -5207,18 +5502,7 @@ function InviteModal({
             onOpenPreview(person.id, true);
           }
         }, "\u5BF9\u65B9\u89C6\u89D2\u9884\u89C8"),
-        h2("button", { type: "button", className: "tw-btn tw-btn--ghost", onClick: onClose }, "\u7A0D\u540E\u53D1\u9001"),
-        h2("button", {
-          type: "button",
-          id: "btnSimInviteFirstAsk",
-          className: "tw-btn tw-btn--subtle",
-          disabled: busy,
-          onClick: async () => {
-            await onAction("simulate_inbound", { personId: person.id });
-            onClose();
-            onToast?.(`\u5DF2\u6A21\u62DF ${person.name} \u53D1\u8D77\u7B2C 1 \u6B21\u63D0\u95EE`);
-          }
-        }, "\u6A21\u62DF\u4ED6\u70B9\u5F00\u5E76\u63D0\u7B2C 1 \u95EE"),
+        h2("button", { type: "button", className: "tw-btn tw-btn--ghost", onClick: onClose }, "\u5173\u95ED"),
         h2(
           "span",
           { className: "copy-wrap" },
@@ -5239,6 +5523,7 @@ function ChannelConfigModal({
   guide,
   scheme,
   busy,
+  onRefreshView,
   onClose,
   onAction,
   onToast
@@ -5260,6 +5545,13 @@ function ChannelConfigModal({
     setAgentId("");
     setLocalError("");
   }, [open, channel?.id]);
+  (0, import_react2.useEffect)(() => {
+    if (!open || channel?.id !== "ch-wechat" || channel?.wechatBotReady || !channel?.qrSvg || typeof onRefreshView !== "function") return;
+    const timer = setInterval(() => {
+      void onRefreshView();
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [open, channel?.id, channel?.wechatBotReady, channel?.qrSvg, onRefreshView]);
   const isBot = channel && (channel.kind === "bot_ws" || channel.kind === "wecom_bot" || channel.kind === "slack_socket");
   const activeGuide = guide?.modes ? guide.modes[wecomMode] : guide;
   async function submitChannel(ev) {
@@ -5320,13 +5612,13 @@ function ChannelConfigModal({
             channel.id === "ch-wechat" ? h2(
               "div",
               { key: "g", className: "cfg-guide-box" },
-              h2("div", null, h2("strong", null, "\u96F6\u516C\u4F17\u53F7 / \u96F6\u4F01\u4E1A\u8BA4\u8BC1\u673A\u5236\uFF1A"), "\u76F4\u63A5\u4F9D\u6258\u672C\u673A\u5FAE\u4FE1\u63A5\u5165\u901A\u9053\uFF0C\u4E3A\u6BCF\u4F4D\u88AB\u670D\u52A1\u5BF9\u8C61\u751F\u6210 5 \u5206\u949F\u6709\u6548\u7684\u4E13\u5C5E 1 \u5BF9 1 \u626B\u7801\u51ED\u8BC1\u3002"),
+              h2("div", null, h2("strong", null, "\u4E2A\u4EBA\u5FAE\u4FE1 iLink \u5E95\u5EA7\uFF081 \u6B21\u626B\u7801\u6FC0\u6D3B\uFF0C\u652F\u6301\u591A\u4F4D\u767D\u540D\u5355\u597D\u53CB\uFF09\uFF1A"), "\u96F6\u516C\u4F17\u53F7\u6216\u4F01\u4E1A\u8BA4\u8BC1\uFF0C\u626B 1 \u6B21\u7801\u63A5\u901A\u672C\u673A\u5FAE\u4FE1 iLink \u901A\u9053\u540E\uFF0C\u6240\u6709\u8054\u7CFB\u4EBA\u6309\u914D\u5BF9\u53E3\u4EE4\u6216\u6572\u95E8\u8BB0\u5F55\u72EC\u7ACB\u51C6\u5165\uFF0C\u7EDD\u4E0D\u4E92\u76F8\u9876\u53F7\u3002"),
               h2(
                 "ol",
                 { className: "cfg-steps-ol" },
-                h2("li", null, "\u65E0\u9700\u6CE8\u518C\u516C\u4F17\u53F7\u6216\u4F01\u5FAE\u540E\u53F0\uFF0C\u4E5F\u4E0D\u7528\u628A\u5168\u90E8\u597D\u53CB\u653E\u8FDB\u6765"),
-                h2("li", null, "\u5728\u300C\u670D\u52A1\u5BF9\u8C61\u300D\u4E2D\u65B0\u589E\u4E2A\u4EBA\u5FAE\u4FE1\u5BF9\u8C61\u5E76\u751F\u6210\u4E13\u5C5E\u4E8C\u7EF4\u7801"),
-                h2("li", null, "\u5BF9\u65B9\u626B\u7801\u786E\u8BA4\u540E\u4EC5\u7ED1\u5B9A\u8BE5\u4F4D\u8054\u7CFB\u4EBA\uFF0C\u5176\u4ED6\u5FAE\u4FE1\u8054\u7CFB\u4EBA\u6D88\u606F\u5168\u90E8\u9759\u9ED8\u5FFD\u7565")
+                h2("li", null, "\u70B9\u51FB\u4E0B\u65B9\u751F\u6210 5 \u5206\u949F\u6FC0\u6D3B\u4E8C\u7EF4\u7801\uFF0C\u7528\u5FAE\u4FE1\u626B\u4E00\u626B\u5E76\u70B9\u51FB\u786E\u8BA4"),
+                h2("li", null, "\u5E95\u5EA7\u6FC0\u6D3B\u540E\uFF0C\u524D\u5F80\u300C\u670D\u52A1\u5BF9\u8C61\u300D\u4E3A\u4EFB\u610F\u8054\u7CFB\u4EBA\u7B7E\u53D1\u4E00\u6B21\u6027\u5FAE\u4FE1\u914D\u5BF9\u53E3\u4EE4\uFF08WX-xxxx\uFF09"),
+                h2("li", null, "\u672A\u5728\u767D\u540D\u5355\u5185\u7684\u5176\u4ED6\u5FAE\u4FE1\u597D\u53CB\u53D1\u6D88\u606F\u5C06\u9759\u9ED8\u6321\u4E0B\uFF080 \u6A21\u578B\u6D88\u8017\uFF09\uFF0C\u4F60\u53EF\u5728\u300C\u6572\u95E8\u5F85\u51C6\u5165\u300D\u4E00\u952E\u653E\u884C")
               )
             ) : h2(
               "div",
@@ -5340,10 +5632,33 @@ function ChannelConfigModal({
                 h2("li", null, "\u8BD5\u7528\u7ED3\u675F\u4E00\u952E\u62E8\u52A8\u5F00\u5173\u6216\u5230\u671F\u81EA\u52A8\u5931\u6548\uFF0C\u65E0\u9700\u5BF9\u65B9\u5B89\u88C5\u4EFB\u4F55\u5BA2\u6237\u7AEF")
               )
             ),
+            channel.id === "ch-wechat" && channel.qrSvg && h2(
+              "div",
+              { key: "wxqr", className: "invite-qr-box" },
+              h2(
+                "div",
+                { className: "invite-qr-svg", "aria-label": "\u5FAE\u4FE1 iLink \u5E95\u5EA7\u6FC0\u6D3B\u4E8C\u7EF4\u7801" },
+                h2("img", {
+                  src: `data:image/svg+xml;utf8,${encodeURIComponent(channel.qrSvg)}`,
+                  alt: "\u5FAE\u4FE1 iLink \u5E95\u5EA7\u6FC0\u6D3B\u4E8C\u7EF4\u7801",
+                  style: { width: "100%", height: "100%", display: "block", borderRadius: "0.375rem" }
+                })
+              ),
+              h2(
+                "div",
+                { className: "invite-qr-info" },
+                h2(
+                  "span",
+                  { className: channel.wechatBotReady ? "status-pill status-pill--ok" : "status-pill" },
+                  channel.wechatBotReady ? "\u5FAE\u4FE1 iLink \u5E95\u5EA7\u5DF2\u6FC0\u6D3B" : "\u7B49\u5F85\u5FAE\u4FE1\u626B\u7801\u786E\u8BA4 \xB7 5 \u5206\u949F\u6709\u6548"
+                ),
+                h2("p", { className: "launch-muted-note" }, channel.status || "\u626B\u7801\u5E76\u786E\u8BA4\u540E\u81EA\u52A8\u542F\u52A8\u672C\u673A\u957F\u8F6E\u8BE2\u901A\u9053\u3002")
+              )
+            ),
             h2(
               "div",
               { key: "hint", className: "field-hint-box" },
-              channel.id === "ch-wechat" ? channel.qrUrl ? `\u5F53\u524D\u6D3B\u8DC3\u626B\u7801\u53E3\u4EE4\u5DF2\u751F\u6210\uFF08\u6709\u6548\u671F 5 \u5206\u949F\uFF09\u3002\u72B6\u6001\uFF1A${channel.status}` : "\u70B9\u51FB\u4E0B\u65B9\u5373\u53EF\u751F\u6210 5 \u5206\u949F\u4E2A\u4EBA\u5FAE\u4FE1\u4E13\u5C5E\u626B\u7801\u51ED\u8BC1\uFF0C\u6216\u76F4\u63A5\u5728\u300C\u670D\u52A1\u5BF9\u8C61\u300D\u91CC\u6307\u5B9A\u5177\u4F53\u5BF9\u8C61\u53D1\u7801\u3002" : "\u5185\u7F6E\u7F51\u9875\u901A\u9053\u968F\u5F00\u968F\u7528\uFF0C\u5B8C\u5168\u514D\u8D39\u4E14\u65E0\u989D\u5916\u914D\u7F6E\u6B65\u9AA4\u3002"
+              channel.id === "ch-wechat" ? channel.wechatBotReady ? "\u672C\u673A\u5FAE\u4FE1 iLink \u5E95\u5EA7\u5DF2\u5728\u7EBF\uFF1A\u73B0\u5728\u53BB\u300C\u670D\u52A1\u5BF9\u8C61\u300D\u65B0\u589E\u5FAE\u4FE1\u8054\u7CFB\u4EBA\u4F1A\u81EA\u52A8\u7B7E\u53D1 WX-xxxx \u914D\u5BF9\u53E3\u4EE4\uFF0C\u65E0\u9700\u91CD\u590D\u626B\u7801\u3002" : channel.qrUrl ? `\u5F53\u524D\u6D3B\u8DC3\u626B\u7801\u51ED\u8BC1\u5DF2\u751F\u6210\uFF08\u6709\u6548\u671F 5 \u5206\u949F\uFF09\u3002\u72B6\u6001\uFF1A${channel.status}` : "\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u5373\u53EF\u751F\u6210 5 \u5206\u949F\u5FAE\u4FE1 iLink \u5E95\u5EA7\u6FC0\u6D3B\u4E8C\u7EF4\u7801\u3002" : "\u5185\u7F6E\u7F51\u9875\u901A\u9053\u968F\u5F00\u968F\u7528\uFF0C\u65E0\u989D\u5916\u914D\u7F6E\u6B65\u9AA4\u3002"
             )
           ] : [
             (channel.id === "ch-feishu" || channel.id === "ch-wecom") && h2(
@@ -6513,7 +6828,11 @@ function OnboardScene({
               "div",
               { className: "extract-found-head" },
               h3("span", null, `\u5DF2\u63D0\u53D6\u80FD\u529B\u9884\u89C8\uFF08${foundCaps.length}/${totalCaps} \u9879\uFF09`),
-              h3("span", { className: "extract-found-sub" }, isJobReady ? "\u5DF2\u540C\u6B65\u5199\u5165\u5DE5\u4F5C\u53F0\u80FD\u529B\u6E05\u5355" : "\u6309\u6B65\u6D41\u5F0F\u63D0\u53D6\u4E2D\uFF0C\u968F\u65F6\u53EF\u6536\u8D77\u5230\u540E\u53F0")
+              h3(
+                "span",
+                { className: "extract-found-sub" },
+                isJobReady ? `\u5DF2\u540C\u6B65\u80FD\u529B\u6E05\u5355 \xB7 \u53E6\u84B8\u998F ${job.candidateRuleCount || (view?.candidateRules || []).length} \u6761\u5E26\u51FA\u5904\u5019\u9009\u89C4\u77E9\u5F85\u786E\u8BA4` : "\u6309\u771F\u5B9E\u626B\u63CF\u4E0E\u6A21\u578B\u84B8\u998F\u63A8\u8FDB\u4E2D\uFF0C\u968F\u65F6\u53EF\u6536\u8D77\u5230\u540E\u53F0"
+              )
             ),
             foundCaps.length > 0 ? h3(
               "div",
@@ -6603,6 +6922,7 @@ function DeskScene({
   onOpenPersonDrawer,
   onOpenPersonModal,
   onOpenInviteModal,
+  onOpenPreview,
   onOpenChannelConfig,
   onOpenTrace,
   onOpenHandoff,
@@ -7057,15 +7377,12 @@ function DeskScene({
                       className: "tw-btn tw-btn--paper tw-btn--sm",
                       onClick: () => onOpenInviteModal(p.id)
                     }, "\u67E5\u770B\u51ED\u8BC1 / \u9080\u8BF7"),
-                    h3("button", {
+                    onOpenPreview && h3("button", {
                       type: "button",
                       className: "tw-btn tw-btn--subtle tw-btn--sm",
                       disabled: busy,
-                      onClick: async () => {
-                        await onAction("simulate_inbound", { personId: p.id });
-                        onToast?.(`\u5DF2\u6A21\u62DF ${p.name} \u53D1\u8D77\u7B2C 1 \u6B21\u63D0\u95EE`);
-                      }
-                    }, "\u6A21\u62DF\u4ED6\u63D0\u7B2C 1 \u95EE \u2192")
+                      onClick: () => onOpenPreview(p.id)
+                    }, "\u5BF9\u65B9\u89C6\u89D2\u9884\u89C8")
                   )
                 )
               )
@@ -7113,16 +7430,20 @@ function DeskScene({
                   }, label)
                 )
               ),
-              h3("button", {
-                type: "button",
-                id: "btnSimulateInbound",
-                className: "quick-sim-btn",
-                disabled: busy,
-                onClick: async () => {
-                  const r = await onAction("simulate_inbound", {});
-                  onToast?.(`\u6536\u5230 ${r?.result?.personName || "\u8BBF\u5BA2"} \u7684\u65B0\u63D0\u95EE\uFF08${r?.result?.statusLabel || "\u5DF2\u5904\u7406"}\uFF09`);
-                }
-              }, "+ \u6A21\u62DF\u65B0\u63D0\u95EE")
+              ((view?.knocks || []).length > 0 || (view?.candidateRules || []).length > 0) && h3(
+                "div",
+                { className: "action-row" },
+                (view?.knocks || []).length > 0 && h3("button", {
+                  type: "button",
+                  className: "text-link-btn",
+                  onClick: () => onAction("switch_scene", { scene: "people" })
+                }, `${view.knocks.length} \u6761\u6572\u95E8\u5F85\u51C6\u5165 \u2192`),
+                (view?.candidateRules || []).length > 0 && h3("button", {
+                  type: "button",
+                  className: "text-link-btn",
+                  onClick: () => onAction("switch_scene", { scene: "caps" })
+                }, `${view.candidateRules.length} \u6761\u84B8\u998F\u89C4\u77E9\u5F85\u786E\u8BA4 \u2192`)
+              )
             ),
             commandNotice && h3(
               "div",
@@ -7178,7 +7499,7 @@ function DeskScene({
                 "div",
                 { className: "empty-brief" },
                 h3("strong", null, "\u5F53\u524D\u6CA1\u6709\u9700\u8981\u4F60\u62FF\u4E3B\u610F\u7684\u8349\u7A3F"),
-                "\u53EF\u4EE5\u70B9\u4E0A\u65B9\u300C+ \u6A21\u62DF\u65B0\u63D0\u95EE\u300D\uFF0C\u6216\u70B9\u51FB\u53F3\u4FA7\u6B63\u5728\u670D\u52A1\u7684\u8054\u7CFB\u4EBA\u67E5\u770B\u5B8C\u6574\u4F1A\u8BDD\u8BB0\u5F55\u3002"
+                "\u53EF\u5728\u4E0A\u65B9\u76F4\u63A5\u8BD5\u95EE\u4E00\u53E5\u9A8C\u8D27\uFF0C\u6216\u70B9\u51FB\u53F3\u4FA7\u6B63\u5728\u670D\u52A1\u7684\u8054\u7CFB\u4EBA\u67E5\u770B\u5B8C\u6574\u4F1A\u8BDD\u8BB0\u5F55\u3002"
               )
             ) : h3(
               "div",
@@ -7536,6 +7857,87 @@ function PeopleScene({
       ),
       h3("span", { className: "section-meta" }, "\u6BCF\u4EBA\u5BF9\u8BDD\u4E25\u683C\u7269\u7406\u9694\u79BB \xB7 \u70B9\u4EFB\u610F\u4E00\u884C\u53EF\u770B\u5B8C\u6574\u804A\u5929\u8BB0\u5F55")
     ),
+    (view?.knocks || []).length > 0 && h3(
+      "div",
+      { id: "knocksInbox", className: "knocks-surface", role: "region", "aria-label": "\u6700\u8FD1\u6572\u95E8\u5F85\u51C6\u5165" },
+      h3(
+        "div",
+        { className: "knocks-head" },
+        h3(
+          "div",
+          null,
+          h3("strong", { style: { fontSize: "0.84375rem", color: "var(--text)" } }, `\u6700\u8FD1\u6572\u95E8\u5F85\u51C6\u5165\uFF08${view.knocks.length} \u6761\uFF09`),
+          h3(
+            "span",
+            { style: { marginLeft: "0.5rem", fontSize: "0.75rem", color: "var(--text-secondary)" } },
+            "\u5916\u90E8\u5DF2\u9759\u9ED8\u6321\u4E0B\uFF080 \u6A21\u578B\u6D88\u8017\uFF09\uFF1B\u70B9\u300C\u51C6\u5165\u5E76\u8BBE\u6743\u9650\u300D\u5373\u53EF\u514D\u586B ID \u76F4\u63A5\u7ED1\u5B9A\u767D\u540D\u5355"
+          )
+        )
+      ),
+      view.knocks.map((k) => {
+        const isGroupMember = k.chatType === "group_member";
+        const isGroup = k.chatType === "group";
+        const typeLabel = isGroupMember ? "\u767D\u540D\u5355\u7FA4\u5185\u672A\u6388\u6743\u6210\u5458 @\u5206\u8EAB" : isGroup ? "\u65B0\u7FA4\u804A @\u5206\u8EAB" : "\u79C1\u804A\u6572\u95E8";
+        const whoText = isGroup ? `${k.channelLabel} \xB7 ${typeLabel}\uFF08${k.chatName || k.chatHint || "\u672A\u77E5\u7FA4"}\uFF09` : `${k.channelLabel} \xB7 ${typeLabel}\uFF08${k.senderHint || "\u672A\u914D\u5BF9\u8D26\u53F7"}${k.chatName ? ` \xB7 ${k.chatName}` : ""}\uFF09`;
+        return h3(
+          "div",
+          { key: k.id, className: "knock-row", "data-knock-id": k.id },
+          h3(
+            "div",
+            { style: { minWidth: 0, flex: "1 1 16rem" } },
+            h3(
+              "div",
+              { style: { fontSize: "0.8125rem", fontWeight: 600, color: "var(--text)" } },
+              whoText,
+              k.count > 1 ? ` \xB7 \u6572\u95E8 ${k.count} \u6B21` : "",
+              k.lastSeenAt ? ` \xB7 ${k.lastSeenAt}` : ""
+            ),
+            k.previewText && h3(
+              "div",
+              { style: { fontSize: "0.78125rem", color: "var(--text-secondary)", marginTop: "0.125rem" } },
+              `\u6765\u4FE1\u6458\u8981\uFF1A\u300C${k.previewText}\u300D`
+            )
+          ),
+          h3(
+            "div",
+            { className: "action-row" },
+            h3("button", {
+              type: "button",
+              className: "tw-btn tw-btn--primary tw-btn--sm",
+              disabled: busy,
+              onClick: async () => {
+                if (isGroupMember) {
+                  await onAction("approve_knock", { knockId: k.id });
+                  onToast?.("\u5DF2\u5C06\u8BE5\u7FA4\u6210\u5458\u52A0\u5165\u7FA4\u5185\u63D0\u95EE\u767D\u540D\u5355");
+                  return;
+                }
+                onOpenPersonModal("", {
+                  knockId: k.id,
+                  name: k.chatName || (isGroup ? `${k.channelLabel}\u534F\u4F5C\u7FA4` : `${k.channelLabel}\u8054\u7CFB\u4EBA`),
+                  role: isGroup ? "\u767D\u540D\u5355\u7FA4\u804A" : "\u51C6\u5165\u534F\u4F5C\u8005",
+                  channel: k.channelLabel,
+                  bindMode: isGroup ? "group_allow" : "dm_pair",
+                  channelHandle: k.chatName || "",
+                  mode: "confirm",
+                  expiry: "\u957F\u671F\u6709\u6548",
+                  allowScripts: true,
+                  enabled: true
+                });
+              }
+            }, isGroupMember ? "\u52A0\u5165\u8BE5\u7FA4\u63D0\u95EE\u767D\u540D\u5355" : "\u51C6\u5165\u5E76\u8BBE\u6743\u9650"),
+            h3("button", {
+              type: "button",
+              className: "tw-btn tw-btn--ghost tw-btn--sm",
+              disabled: busy,
+              onClick: async () => {
+                await onAction("dismiss_knock", { knockId: k.id });
+                onToast?.("\u5DF2\u5FFD\u7565\u8BE5\u6761\u6572\u95E8\u8BB0\u5F55");
+              }
+            }, "\u5FFD\u7565")
+          )
+        );
+      })
+    ),
     h3(
       "div",
       { id: "peopleList", className: "list-surface" },
@@ -7659,7 +8061,12 @@ function CapsScene({
   const [editRuleKind, setEditRuleKind] = (0, import_react3.useState)("\u89C4\u77E9");
   const [editRuleText, setEditRuleText] = (0, import_react3.useState)("");
   const [editingCapScopeId, setEditingCapScopeId] = (0, import_react3.useState)("");
+  const [capScopeMode, setCapScopeMode] = (0, import_react3.useState)("scoped");
+  const [capCheckedPaths, setCapCheckedPaths] = (0, import_react3.useState)([]);
   const [capScopeInput, setCapScopeInput] = (0, import_react3.useState)("");
+  const [capAllowScripts, setCapAllowScripts] = (0, import_react3.useState)(true);
+  const [webhookInput, setWebhookInput] = (0, import_react3.useState)("");
+  const [editingWebhook, setEditingWebhook] = (0, import_react3.useState)(false);
   const pub = view?.publicLobby || {};
   const [pubBaseUrl, setPubBaseUrl] = (0, import_react3.useState)(pub.publicBaseUrl || "");
   const [pubTitle, setPubTitle] = (0, import_react3.useState)(pub.title || "");
@@ -7678,9 +8085,21 @@ function CapsScene({
   const job = view?.extractionJob || null;
   const mounted = view?.mountedProjects || [];
   const capabilities = view?.capabilities || [];
+  const candidateRules = view?.candidateRules || [];
   const rules = view?.rules || [];
   const channels = view?.channels || [];
   const selectedPubCapSet = new Set(Array.isArray(pub.capIds) ? pub.capIds : []);
+  function matchFileCountForPaths(proj, paths, mode, allowScr) {
+    const files = Array.isArray(proj?.safeFiles) ? proj.safeFiles : [];
+    if (files.length === 0) return { matched: 0, total: 0 };
+    const eligible = allowScr ? files : files.filter((f) => f.kind !== "script");
+    if (mode === "all") return { matched: eligible.length, total: files.length };
+    if (!paths || paths.length === 0) return { matched: 0, total: files.length };
+    const hit = eligible.filter(
+      (f) => paths.some((pat) => pat.endsWith("/") ? f.path.startsWith(pat) : f.path === pat || f.path.startsWith(`${pat}/`))
+    );
+    return { matched: hit.length, total: files.length };
+  }
   async function submitNewRule(ev) {
     ev.preventDefault();
     const val = newRuleText.trim();
@@ -7868,7 +8287,17 @@ function CapsScene({
           h3("p", { className: "cap-desc" }, "\u5B8C\u6210\u300C\u9996\u6B21\u542F\u7528\u300D\u4E2D\u7684 4 \u6B65\u63D0\u53D6\u540E\uFF0C\u4ECE\u672C\u5730\u9879\u76EE\u62BD\u53D6\u51FA\u7684\u53EA\u8BFB\u67E5\u8BE2\u4E0E\u53E3\u5F84\u89E3\u7B54\u80FD\u529B\u4F1A\u9010\u9879\u5C55\u793A\u5728\u8FD9\u91CC\u3002")
         ) : capabilities.map((cap) => {
           const scopeList = Array.isArray(cap.scopePaths) ? cap.scopePaths : [];
+          const effectiveMode = cap.scopeMode === "all" ? "all" : scopeList.length > 0 || cap.scopeMode === "scoped" ? "scoped" : "all";
+          const projMeta = mounted.find((m) => m.id === cap.projectId) || null;
+          const availPaths = Array.isArray(projMeta?.availablePaths) ? projMeta.availablePaths : [];
           const isEditingScope = editingCapScopeId === cap.id;
+          const liveDraftPaths = isEditingScope ? [.../* @__PURE__ */ new Set([...capCheckedPaths, ...capScopeInput.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean)])] : scopeList;
+          const stats = matchFileCountForPaths(
+            projMeta,
+            liveDraftPaths,
+            isEditingScope ? capScopeMode : effectiveMode,
+            isEditingScope ? capAllowScripts : cap.allowScripts !== false
+          );
           return h3(
             "div",
             { key: cap.id, className: "card" },
@@ -7898,23 +8327,86 @@ function CapsScene({
               "div",
               { className: "cap-meta" },
               h3("span", null, `\u4F9D\u636E\uFF1A${cap.basis}`),
-              h3("span", null, `\u683C\u5F0F\uFF1A${cap.output}`),
-              h3("span", null, `\u76EE\u5F55\u8FB9\u754C\uFF1A${scopeList.length > 0 ? scopeList.join(", ") : "\u5168\u90E8\u53EA\u8BFB\u5B89\u5168\u6587\u4EF6"}`)
+              h3("span", null, `\u811A\u672C\u6743\u9650\uFF1A${cap.allowScripts !== false ? "\u5141\u8BB8\u8FD0\u884C\u53EA\u8BFB\u811A\u672C" : "\u4EC5\u7EAF\u6587\u6863\u4E0E\u8868\u683C"}`),
+              h3("span", null, `\u76EE\u5F55\u8FB9\u754C\uFF1A${effectiveMode === "all" ? "\u8BE5\u9879\u76EE\u5168\u90E8\u5B89\u5168\u6587\u4EF6" : scopeList.length > 0 ? scopeList.join(", ") : "\u672A\u52FE\u9009\u76EE\u5F55\uFF080 \u6587\u4EF6\uFF09"}${stats.total > 0 ? `\uFF08\u53EF\u89C1 ${stats.matched}/${stats.total} \u4EFD\uFF09` : ""}`)
             ),
             isEditingScope ? h3(
               "div",
-              { style: { marginTop: "0.625rem", display: "flex", flexDirection: "column", gap: "0.4375rem" } },
-              h3("input", {
+              { className: "scope-picker-box" },
+              h3(
+                "div",
+                { className: "action-row" },
+                h3(
+                  "label",
+                  { className: "choice-row", style: { fontSize: "0.78125rem" } },
+                  h3("input", {
+                    type: "radio",
+                    name: `capMode-${cap.id}`,
+                    checked: capScopeMode === "scoped",
+                    onChange: () => setCapScopeMode("scoped")
+                  }),
+                  h3("span", null, "\u4EC5\u5F00\u653E\u52FE\u9009\u76EE\u5F55/\u6587\u4EF6\uFF08\u63A8\u8350\uFF09")
+                ),
+                h3(
+                  "label",
+                  { className: "choice-row", style: { fontSize: "0.78125rem" } },
+                  h3("input", {
+                    type: "radio",
+                    name: `capMode-${cap.id}`,
+                    checked: capScopeMode === "all",
+                    onChange: () => setCapScopeMode("all")
+                  }),
+                  h3("span", null, "\u663E\u5F0F\u5F00\u653E\u5168\u9879\u76EE\u5B89\u5168\u6587\u4EF6")
+                )
+              ),
+              capScopeMode === "scoped" && availPaths.length > 0 && h3(
+                "div",
+                { className: "scope-path-chips", role: "group", "aria-label": "\u52FE\u9009\u76EE\u5F55\u6216\u6587\u4EF6" },
+                availPaths.map((ap) => {
+                  const checked = capCheckedPaths.includes(ap.path);
+                  return h3(
+                    "label",
+                    {
+                      key: ap.path,
+                      className: checked ? "scope-path-chip is-checked" : "scope-path-chip"
+                    },
+                    h3("input", {
+                      type: "checkbox",
+                      checked,
+                      onChange: (e) => {
+                        setCapCheckedPaths((prev) => e.target.checked ? [.../* @__PURE__ */ new Set([...prev, ap.path])] : prev.filter((x) => x !== ap.path));
+                      }
+                    }),
+                    h3("span", null, ap.label || ap.path)
+                  );
+                })
+              ),
+              capScopeMode === "scoped" && h3("input", {
                 className: "tw-input",
                 type: "text",
                 value: capScopeInput,
                 onChange: (e) => setCapScopeInput(e.target.value),
                 onCompositionEnd: imeScope.onCompositionEnd,
                 onKeyDown: imeScope.onKeyDown,
-                placeholder: "\u5982 docs/, README.md\uFF08\u7559\u7A7A\u8868\u793A\u5168\u90E8\u5B89\u5168\u6587\u4EF6\uFF09",
-                "aria-label": `${cap.name} \u5F00\u653E\u76EE\u5F55\u8303\u56F4`,
+                placeholder: "\u8865\u5145\u81EA\u5B9A\u4E49\u5B50\u8DEF\u5F84\uFF0C\u5982 docs/public/, data/*.csv\uFF08\u53EF\u9009\uFF09",
+                "aria-label": `${cap.name} \u8865\u5145\u5F00\u653E\u76EE\u5F55\u8303\u56F4`,
                 autoComplete: "off"
               }),
+              h3(
+                "label",
+                { className: "choice-row", style: { fontSize: "0.78125rem" } },
+                h3("input", {
+                  type: "checkbox",
+                  checked: capAllowScripts,
+                  onChange: (e) => setCapAllowScripts(e.target.checked)
+                }),
+                h3("span", null, "\u5141\u8BB8\u6B64\u80FD\u529B\u8FD0\u884C\u53EA\u8BFB\u811A\u672C\uFF08\u5173\u95ED\u5219\u7269\u7406\u5254\u9664 .py / .js / .sh \u811A\u672C\uFF09")
+              ),
+              stats.total > 0 && h3(
+                "div",
+                { className: "scope-file-preview" },
+                `\u5F53\u524D\u6C99\u7BB1\u5B9E\u9645\u53EF\u89C1 ${stats.matched} / ${stats.total} \u4EFD\u5B89\u5168\u6587\u4EF6\uFF08\u672A\u547D\u4E2D\u6587\u4EF6\u5728\u7269\u7406\u6C99\u7BB1\u4E2D\u4E0D\u5B58\u5728\uFF09`
+              ),
               h3(
                 "div",
                 { className: "action-row" },
@@ -7923,11 +8415,16 @@ function CapsScene({
                   className: "tw-btn tw-btn--primary tw-btn--sm",
                   disabled: busy,
                   onClick: async () => {
-                    await onAction("update_capability_scope", { capId: cap.id, scopePaths: capScopeInput });
+                    await onAction("update_capability_scope", {
+                      capId: cap.id,
+                      scopeMode: capScopeMode,
+                      scopePaths: capScopeMode === "all" ? [] : liveDraftPaths,
+                      allowScripts: capAllowScripts
+                    });
                     setEditingCapScopeId("");
-                    onToast?.(capScopeInput.trim() ? "\u5DF2\u6536\u655B\u8BE5\u80FD\u529B\u4EC5\u6302\u8F7D\u6307\u5B9A\u76EE\u5F55\u8DEF\u5F84" : "\u5DF2\u6062\u590D\u8BE5\u80FD\u529B\u4E3A\u5168\u90E8\u53EA\u8BFB\u5B89\u5168\u6587\u4EF6");
+                    onToast?.(capScopeMode === "all" ? "\u5DF2\u8BBE\u4E3A\u5F00\u653E\u8BE5\u9879\u76EE\u5168\u90E8\u53EA\u8BFB\u5B89\u5168\u6587\u4EF6" : `\u5DF2\u4FDD\u5B58\u76EE\u5F55\u4E0E\u811A\u672C\u8FB9\u754C\uFF08\u547D\u4E2D ${stats.matched} \u4EFD\u6587\u4EF6\uFF09`);
                   }
-                }, "\u4FDD\u5B58\u8303\u56F4"),
+                }, "\u4FDD\u5B58\u8FB9\u754C"),
                 h3("button", {
                   type: "button",
                   className: "tw-btn tw-btn--ghost tw-btn--sm",
@@ -7939,18 +8436,22 @@ function CapsScene({
               { className: "cap-foot-actions" },
               h3(
                 "span",
-                { className: scopeList.length > 0 ? "status-pill status-pill--ok" : "status-pill status-pill--muted" },
-                scopeList.length > 0 ? `\u5DF2\u7F29\u7A84 ${scopeList.length} \u6761\u8DEF\u5F84` : "\u5168\u9879\u76EE\u53EA\u8BFB"
+                { className: effectiveMode === "scoped" ? "status-pill status-pill--ok" : "status-pill status-pill--muted" },
+                effectiveMode === "scoped" ? `\u5DF2\u9650\u5B9A ${scopeList.length} \u5904\u8DEF\u5F84` : "\u5168\u9879\u76EE\u53EA\u8BFB"
               ),
               h3("button", {
                 type: "button",
                 className: "tw-btn tw-btn--ghost tw-btn--sm",
                 disabled: busy,
                 onClick: () => {
+                  const knownSet = new Set(availPaths.map((a) => a.path));
                   setEditingCapScopeId(cap.id);
-                  setCapScopeInput(scopeList.join(", "));
+                  setCapScopeMode(effectiveMode);
+                  setCapCheckedPaths(scopeList.filter((p) => knownSet.has(p)));
+                  setCapScopeInput(scopeList.filter((p) => !knownSet.has(p)).join(", "));
+                  setCapAllowScripts(cap.allowScripts !== false);
                 }
-              }, "\u9650\u5B9A\u8DEF\u5F84")
+              }, "\u9650\u5B9A\u76EE\u5F55\u4E0E\u811A\u672C")
             )
           );
         })
@@ -7968,7 +8469,74 @@ function CapsScene({
           { className: "section-title-wrap" },
           h3("h2", { className: "section-title" }, "\u5E72\u6D3B\u89C4\u77E9\u4E0E\u62E6\u622A\u7EA2\u7EBF")
         ),
-        h3("span", { id: "rulesCountMeta", className: "section-meta" }, `${rules.length} \u6761\u6B63\u5728\u751F\u6548`)
+        h3(
+          "span",
+          { id: "rulesCountMeta", className: "section-meta" },
+          `${rules.length} \u6761\u6B63\u5728\u751F\u6548${candidateRules.length > 0 ? ` \xB7 ${candidateRules.length} \u6761\u84B8\u998F\u5019\u9009\u5F85\u786E\u8BA4` : ""}`
+        )
+      ),
+      candidateRules.length > 0 && h3(
+        "div",
+        { id: "candidateRulesBox", className: "cand-rules-surface", role: "region", "aria-label": "\u9879\u76EE\u6587\u6863\u84B8\u998F\u5019\u9009\u89C4\u77E9" },
+        h3(
+          "div",
+          { className: "cand-rules-head" },
+          h3(
+            "div",
+            null,
+            h3("strong", { style: { fontSize: "0.84375rem", color: "var(--text)" } }, `\u4ECE\u9879\u76EE\u5B9E\u6599\u84B8\u998F\u51FA\u7684\u5019\u9009\u89C4\u77E9\u4E0E\u7EA2\u7EBF\uFF08${candidateRules.length} \u6761\uFF09`),
+            h3(
+              "span",
+              { style: { marginLeft: "0.5rem", fontSize: "0.75rem", color: "var(--text-secondary)" } },
+              "\u9ED8\u8BA4\u4E0D\u81EA\u52A8\u751F\u6548\uFF0C\u70B9\u300C\u91C7\u7EB3\u300D\u540E\u6B63\u5F0F\u5199\u5165\u5206\u8EAB\u7EA6\u675F\u5E76\u4FDD\u7559\u6587\u6863\u51FA\u5904"
+            )
+          ),
+          h3("button", {
+            type: "button",
+            id: "btnAdoptAllCandidates",
+            className: "tw-btn tw-btn--primary tw-btn--sm",
+            disabled: busy,
+            onClick: async () => {
+              const r = await onAction("adopt_all_candidate_rules", {});
+              onToast?.(`\u5DF2\u91C7\u7EB3 ${r?.result?.adoptedCount || candidateRules.length} \u6761\u9879\u76EE\u84B8\u998F\u89C4\u77E9`);
+            }
+          }, "\u4E00\u952E\u5168\u90E8\u91C7\u7EB3")
+        ),
+        candidateRules.map(
+          (cr) => h3(
+            "div",
+            { key: cr.id, className: "cand-rule-row", "data-candidate-id": cr.id },
+            h3(
+              "div",
+              { style: { display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", flex: "1 1 18rem" } },
+              h3("span", { className: cr.kind === "\u7EA2\u7EBF" ? "rule-kind rule-kind--redline" : "rule-kind" }, cr.kind),
+              h3("span", { style: { fontSize: "0.8125rem", color: "var(--text)" } }, cr.text),
+              cr.sourceRef && h3("span", { className: "rule-source-tag" }, `\u51FA\u5904 ${cr.sourceRef}`)
+            ),
+            h3(
+              "div",
+              { className: "action-row" },
+              h3("button", {
+                type: "button",
+                className: "tw-btn tw-btn--subtle tw-btn--sm",
+                disabled: busy,
+                onClick: async () => {
+                  await onAction("adopt_candidate_rule", { candidateId: cr.id });
+                  onToast?.("\u5DF2\u91C7\u7EB3\u8BE5\u6761\u84B8\u998F\u89C4\u77E9");
+                }
+              }, "\u91C7\u7EB3"),
+              h3("button", {
+                type: "button",
+                className: "tw-btn tw-btn--ghost tw-btn--sm",
+                disabled: busy,
+                onClick: async () => {
+                  await onAction("dismiss_candidate_rule", { candidateId: cr.id });
+                  onToast?.("\u5DF2\u5FFD\u7565\u8BE5\u6761\u5019\u9009\u89C4\u77E9");
+                }
+              }, "\u5FFD\u7565")
+            )
+          )
+        )
       ),
       h3(
         "div",
@@ -8065,6 +8633,75 @@ function CapsScene({
         ),
         h3(
           "div",
+          { className: "rule-row", style: { alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.625rem" } },
+          h3(
+            "div",
+            { style: { flex: "1 1 18rem" } },
+            h3(
+              "div",
+              { style: { fontWeight: 600, color: "var(--text)" } },
+              "\u81EA\u5B9A\u4E49 Webhook \u63A8\u9001\u5F85\u62CD\u677F\u63D0\u9192",
+              view?.ownerNotify?.webhookHint ? `\uFF08${view.ownerNotify.webhookHint}\uFF09` : ""
+            ),
+            h3(
+              "div",
+              { style: { fontSize: "0.78125rem", color: "var(--text-secondary)", marginTop: "0.125rem" } },
+              "\u652F\u6301\u98DE\u4E66/\u4F01\u5FAE\u7FA4 Webhook\u3001Bark \u6216\u672C\u673A\u901A\u77E5\u5B88\u62A4\u6865\u5730\u5740\uFF0CURL \u52A0\u5BC6\u4FDD\u5B58\u5728\u672C\u673A 0600 \u51ED\u636E\u5E93"
+            )
+          ),
+          h3(
+            "div",
+            { className: "action-row" },
+            h3("button", {
+              type: "button",
+              className: "tw-btn tw-btn--ghost tw-btn--sm",
+              onClick: () => setEditingWebhook((v) => !v)
+            }, editingWebhook ? "\u6536\u8D77\u5730\u5740" : view?.ownerNotify?.hasWebhookUrl ? "\u4FEE\u6539\u5730\u5740" : "\u914D\u7F6E\u5730\u5740"),
+            view?.ownerNotify?.hasWebhookUrl && h3(
+              "label",
+              { className: "switch", "aria-label": "\u5207\u6362\u81EA\u5B9A\u4E49 Webhook \u5F85\u62CD\u677F\u63A8\u9001" },
+              h3("input", {
+                type: "checkbox",
+                id: "toggleOwnerNotifyWebhook",
+                checked: Boolean(view?.ownerNotify?.webhook),
+                disabled: busy,
+                onChange: async (e) => {
+                  const checked = e.target.checked;
+                  await onAction("set_owner_notify", { webhook: checked });
+                  onToast?.(checked ? "\u5DF2\u5F00\u542F\u81EA\u5B9A\u4E49 Webhook \u5F85\u62CD\u677F\u63A8\u9001" : "\u5DF2\u6682\u505C\u81EA\u5B9A\u4E49 Webhook \u63A8\u9001");
+                }
+              }),
+              h3("span", { className: "switch-track" })
+            )
+          ),
+          editingWebhook && h3(
+            "div",
+            { style: { width: "100%", display: "flex", gap: "0.5rem", flexWrap: "wrap" } },
+            h3("input", {
+              id: "ownerWebhookUrlInput",
+              className: "tw-input",
+              style: { flex: "1 1 16rem" },
+              type: "url",
+              value: webhookInput,
+              onChange: (e) => setWebhookInput(e.target.value),
+              placeholder: view?.ownerNotify?.hasWebhookUrl ? "\u5DF2\u4FDD\u5B58\u52A0\u5BC6 Webhook\uFF0C\u8F93\u5165\u65B0\u5730\u5740\u8986\u76D6\u6216\u7559\u7A7A\u6E05\u9664" : "https://... \u6216 http://127.0.0.1:58471/...",
+              autoComplete: "off"
+            }),
+            h3("button", {
+              type: "button",
+              className: "tw-btn tw-btn--primary tw-btn--sm",
+              disabled: busy,
+              onClick: async () => {
+                await onAction("set_owner_notify", { webhookUrl: webhookInput.trim(), webhook: Boolean(webhookInput.trim()) });
+                setWebhookInput("");
+                setEditingWebhook(false);
+                onToast?.(webhookInput.trim() ? "\u5DF2\u4FDD\u5B58\u5E76\u542F\u7528\u5F85\u62CD\u677F\u901A\u77E5 Webhook" : "\u5DF2\u6E05\u7A7A\u901A\u77E5 Webhook");
+              }
+            }, "\u4FDD\u5B58 Webhook")
+          )
+        ),
+        h3(
+          "div",
           { className: "rule-row", style: { alignItems: "center", justifyContent: "space-between" } },
           h3(
             "div",
@@ -8148,7 +8785,15 @@ function CapsScene({
               { key: r.id, className: "rule-row" },
               h3("span", { className: "rule-num" }, String(idx + 1).padStart(2, "0")),
               h3("span", { className: r.kind === "\u7EA2\u7EBF" ? "rule-kind rule-kind--redline" : "rule-kind" }, r.kind),
-              h3("span", { className: "rule-row-main" }, r.text),
+              h3(
+                "span",
+                { className: "rule-row-main" },
+                r.text,
+                r.sourceRef ? " " : "",
+                r.sourceRef && h3("span", { className: "rule-source-tag" }, `\u51FA\u5904 ${r.sourceRef}`),
+                r.stale ? " " : "",
+                r.stale && h3("span", { className: "status-pill" }, "\u6E90\u6587\u6863\u5DF2\u66F4\u65B0 \xB7 \u5F85\u590D\u6838")
+              ),
               h3(
                 "span",
                 { className: "rule-row-actions" },
@@ -8264,13 +8909,13 @@ function CapsScene({
               "div",
               { className: "cap-foot-actions" },
               h3("span", {
-                className: ch.configured ? ch.enabled ? "status-pill status-pill--ok" : "status-pill status-pill--muted" : ch.officialConnector?.connected ? "status-pill status-pill--ok" : "status-pill"
-              }, ch.configured ? ch.enabled ? "\u5DF2\u5C31\u7EEA" : "\u5DF2\u6682\u505C" : ch.officialConnector?.connected ? "\u5B98\u65B9\u63D2\u4EF6\u5C31\u7EEA" : "\u5F85\u63A5\u901A"),
+                className: ch.configured ? ch.enabled ? ch.id === "ch-wecom" && !ch.inboundReady ? "status-pill" : "status-pill status-pill--ok" : "status-pill status-pill--muted" : ch.officialConnector?.connected ? "status-pill status-pill--ok" : "status-pill"
+              }, ch.configured ? ch.enabled ? ch.id === "ch-wecom" && !ch.inboundReady ? "\u4EC5\u51FA\u7AD9 \xB7 \u5F85\u914D\u673A\u5668\u4EBA\u6536\u95EE" : ch.id === "ch-wechat" && ch.wechatBotReady ? "iLink \u5E95\u5EA7\u5DF2\u6FC0\u6D3B" : "\u5DF2\u5C31\u7EEA" : "\u5DF2\u6682\u505C" : ch.officialConnector?.connected ? "\u5B98\u65B9\u63D2\u4EF6\u5C31\u7EEA" : "\u5F85\u63A5\u901A"),
               h3("button", {
                 type: "button",
                 className: `tw-btn ${ch.configured ? "tw-btn--ghost" : ch.officialConnector?.connected ? "tw-btn--primary" : "tw-btn--subtle"} tw-btn--sm`,
                 onClick: () => onOpenChannelConfig(ch.id)
-              }, isBot ? ch.configured ? "\u67E5\u770B / \u4FEE\u6539\u51ED\u8BC1" : ch.officialConnector?.connected ? "\u4E00\u952E\u590D\u7528\u5B98\u65B9\u8FDE\u63A5\u5668" : "\u914D\u7F6E\u673A\u5668\u4EBA\u63A5\u5165" : "\u67E5\u770B\u63A5\u5165\u673A\u5236")
+              }, isBot ? ch.configured ? ch.id === "ch-wecom" && !ch.inboundReady ? "\u8865\u5145\u667A\u80FD\u673A\u5668\u4EBA\u957F\u8FDE\u63A5" : "\u67E5\u770B / \u4FEE\u6539\u51ED\u8BC1" : ch.officialConnector?.connected ? "\u4E00\u952E\u590D\u7528\u5B98\u65B9\u8FDE\u63A5\u5668" : "\u914D\u7F6E\u673A\u5668\u4EBA\u63A5\u5165" : ch.id === "ch-wechat" ? ch.wechatBotReady ? "\u67E5\u770B\u5FAE\u4FE1\u5E95\u5EA7" : "\u626B\u7801\u6FC0\u6D3B\u5FAE\u4FE1\u5E95\u5EA7" : "\u67E5\u770B\u63A5\u5165\u673A\u5236")
             )
           );
         })
@@ -9203,7 +9848,12 @@ function TwinWorkbenchRoot({ ctx }) {
         busy,
         onAction: handleAction,
         onOpenPersonDrawer: (id) => setDrawerPersonId(id),
-        onOpenPersonModal: (id) => setPersonModalState({ open: true, editingId: id || "", initialDraft: null, draftNonce: Date.now() }),
+        onOpenPersonModal: (id, draft = null) => setPersonModalState({
+          open: true,
+          editingId: id || "",
+          initialDraft: draft,
+          draftNonce: Date.now()
+        }),
         onOpenInviteModal: (id) => setInvitePersonId(id),
         onToast: showToast
       }) : scene === "caps" ? h5(CapsScene, {
@@ -9232,6 +9882,7 @@ function TwinWorkbenchRoot({ ctx }) {
         onOpenPersonDrawer: (id) => setDrawerPersonId(id),
         onOpenPersonModal: (id) => setPersonModalState({ open: true, editingId: id || "", initialDraft: null, draftNonce: Date.now() }),
         onOpenInviteModal: (id) => setInvitePersonId(id),
+        onOpenPreview: (id) => setPreviewState({ open: true, personId: id, fromInvite: false }),
         onOpenChannelConfig: (chId) => setChannelModalId(chId),
         onOpenTrace: (itemId) => setTraceItemId(itemId),
         onOpenHandoff: (target) => setHandoffTarget(target),
@@ -9240,7 +9891,7 @@ function TwinWorkbenchRoot({ ctx }) {
       h5(
         "footer",
         { className: "tw-container tw-colophon", "data-testid": "tw-colophon" },
-        h5("span", null, "AI \u5206\u8EAB\u5DE5\u4F5C\u53F0 v0.6.5 \xB7 MIT \u5F00\u6E90"),
+        h5("span", null, `AI \u5206\u8EAB\u5DE5\u4F5C\u53F0 v${CLIENT_VERSION} \xB7 MIT \u5F00\u6E90`),
         h5(
           "nav",
           { className: "tw-colophon-links", "aria-label": "\u9879\u76EE\u516C\u5F00\u94FE\u63A5" },
@@ -9324,6 +9975,7 @@ function TwinWorkbenchRoot({ ctx }) {
       guide: activeChannel ? channelGuides[activeChannel.id] : null,
       scheme,
       busy,
+      onRefreshView: refresh,
       onClose: (meta) => {
         setChannelModalId("");
         if (meta?.savedChannelId && pendingPersonReturnDraft) {

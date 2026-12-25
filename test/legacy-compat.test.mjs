@@ -75,7 +75,9 @@ test('index.js registers 4 atomic tools (<5000B schema), exposes agentTwin servi
   // Verify exposed ctx.get('agentTwin') service & external semantic knowledge provider hook
   const twinService = ctx.get('agentTwin');
   assert.ok(twinService, 'agentTwin Cordis service must be provided and set');
-  assert.equal(twinService.version, '0.6.3');
+  assert.equal(twinService.version, '0.7.0');
+  assert.equal(twinService.features.candidateRulesDistillation, true);
+  assert.equal(twinService.features.knockAllowlistInbox, true);
   assert.equal(twinService.features.toolViews, true);
   assert.equal(twinService.features.streamingProgress, true);
   assert.equal(twinService.features.scopePathIsolation, true);

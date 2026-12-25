@@ -3695,6 +3695,100 @@ dialog.tw-dlg .official-conn-status {
   color: var(--text);
   text-decoration: underline;
 }
+
+.tw-root .scope-picker-box {
+  margin-top: 0.625rem;
+  padding: 0.6875rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tw-root .scope-path-chips,
+dialog.tw-dlg .group-discover-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.tw-root .scope-path-chip,
+dialog.tw-dlg .group-discover-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.5625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 0.75rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.tw-root .scope-path-chip.is-checked,
+dialog.tw-dlg .group-discover-chip.is-checked {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.tw-root .scope-file-preview,
+dialog.tw-dlg .scope-file-preview {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tw-root .cand-rules-surface,
+.tw-root .knocks-surface {
+  margin-bottom: 0.875rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--accent-line);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tw-root .cand-rules-head,
+.tw-root .knocks-head {
+  padding: 0.6875rem 1rem;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tw-root .cand-rule-row,
+.tw-root .knock-row {
+  padding: 0.6875rem 1rem;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.tw-root .cand-rule-row:last-child,
+.tw-root .knock-row:last-child {
+  border-bottom: 0;
+}
+
+.tw-root .rule-source-tag {
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  color: var(--text-muted);
+  padding: 0.0625rem 0.375rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+}
 `;
 
 export function ensureTwinStyles() {
