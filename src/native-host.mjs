@@ -43,7 +43,24 @@ function get(ctx,name){try{return ctx.get(name,false);}catch{return undefined;}}
 function projects(ctx){
   const registry=get(ctx,'workspaceRegistry');if(typeof registry?.list!=='function')return[];
   const rows=registry.list();if(!Array.isArray(rows))throw unavailable('projects_unavailable');
-  return rows.slice(0,100).filter(row=>typeof row?.id==='string'&&typeof row.path==='string'&&isAbsolute(row.path)).map(row=>({id:row.id,title:String(row.title??row.id).slice(0,240),cwd:row.path,sessions:(Array.isArray(row.sessionIds)?row.sessionIds:[]).slice(0,200).filter(id=>typeof id==='string').map(id=>({id,title:`会话 ${id.slice(0,12)}`}))}));
+  const result=[];
+  for(const row of rows.slice(0,100)){
+    if(!object(row)||typeof row.id!=='string'||!row.id)continue;
+    let cwd;
+    if('defaultEnvironmentId' in row||'environments' in registry){
+      // On 0.4 the environment owns the directory. A view's path can be stale.
+      try{
+        const id=row.defaultEnvironmentId;
+        if(typeof id!=='string'||!id)continue;
+        cwd=registry.environments?.mainDirectory?.(id);
+      }catch{continue;} // A removed environment does not invalidate its peers.
+    }else cwd=row.path;
+    if(typeof cwd!=='string'||!isAbsolute(cwd)||cwd.includes('\0'))continue;
+    const sessions=(Array.isArray(row.sessionIds)?row.sessionIds:[]).slice(0,200)
+      .filter(id=>typeof id==='string').map(id=>({id,title:`会话 ${id.slice(0,12)}`}));
+    result.push({id:row.id,title:String(row.title??row.id).slice(0,240),cwd,sessions});
+  }
+  return result;
 }
 function serviceEnabled(state){return state?.service?.enabled===true&&Boolean(state?.project?.sessionId)&&Boolean(state?.project?.cwd);}
 

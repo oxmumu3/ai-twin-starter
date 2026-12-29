@@ -163,12 +163,12 @@ export function OnboardScene({
         ]
       };
     }
-    const found = (projects || []).find(p => p.id === selectedCandidateId) || (projects || [])[0] || null;
+    const found = (projects || []).find(p => p.id === selectedCandidateId && !p.unavailable);
     if (found) return found;
     return {
       id: '',
-      name: '尚未绑定工作区',
-      scanSummary: '当前暂未检测到已打开的工作区目录，请点击右侧「选择本机目录」挑选一个本地项目文件夹。',
+      name: '请选择要提炼的目录',
+      scanSummary: '选择一个本机目录后再开始，只读取你选中的目录。',
       scope: [
         '授权可读文档：业务口径、说明文档与历史复盘摘要',
         '只读辅助工具：解释口径与只读查询支撑',
@@ -240,7 +240,7 @@ export function OnboardScene({
                   activeProject.scanSummary
                 ),
                 h('details', { id: 'onboardScopeDetails', className: 'scope-details' },
-                  h('summary', null, '查看已盘点与自动保护范围'),
+                  h('summary', null, '查看读取与保护范围'),
                   h('ul', { id: 'onboardScopeList', className: 'scope-list' },
                     (activeProject.scope || []).map((line, i) => h('li', { key: i }, line))
                   )
@@ -282,7 +282,7 @@ export function OnboardScene({
                     className: 'tw-btn tw-btn--primary',
                     disabled: busy,
                     onClick: handleStartExtraction
-                  }, busy ? '正在扫描项目…' : (isMountMode ? '开始提炼该项目能力' : '开始提炼并拟定名片'))
+                  }, busy ? '正在扫描项目…' : !activeProject.id ? '选择本机目录' : (isMountMode ? '开始提炼该项目能力' : '开始提炼并拟定名片'))
                 )
               )
             )
@@ -1014,7 +1014,12 @@ export function DeskScene({
                                 className: 'tw-btn tw-btn--ghost tw-btn--sm',
                                 disabled: busy,
                                 onClick: async () => {
-                                  await onAction('dismiss_approval', { approvalId: item.id });
+                                  try {
+                                    await onAction('dismiss_approval', { approvalId: item.id, attemptId: item.attemptId });
+                                  } catch (error) {
+                                    onToast?.(error?.message || '未移除，请刷新后核对');
+                                    return;
+                                  }
                                   onToast?.(item.dispatchState ? '已移出待办，不会撤回已发送内容' : '已忽略该草稿，不会发出');
                                 }
                               }, '忽略')
@@ -2273,12 +2278,12 @@ export function CapsScene({
 
           h('div', { className: 'public-lobby-qr-col' },
             h('div', { id: 'publicLobbyQrWrap', className: 'public-lobby-qr-box', 'aria-label': '公开扫码体验永久二维码' },
-              pub.qrSvg
+              pub.unavailableReason || (pub.qrSvg
                 ? h('img', {
                     src: `data:image/svg+xml;utf8,${encodeURIComponent(pub.qrSvg)}`,
                     alt: '公开扫码体验二维码'
                   })
-                : h(QrCodeMatrixSvg, { seed: pub.tryUrl || 'twin-try-lobby' })
+                : h(QrCodeMatrixSvg, { seed: pub.tryUrl || 'twin-try-lobby' }))
             ),
             h('input', {
               id: 'publicLobbyTryUrl',

@@ -33,7 +33,8 @@ function buildInviteMessage(person, view) {
   const capPreview = capNames.length > 0 ? capNames.join('、') : `${(person.caps || []).length} 项只读核数能力`;
 
   if (chId === 'ch-web') {
-    const url = person.guestUrl || '本机已生成独立试用网址';
+    if (!person.guestUrl) return ch.status || '网页入口暂不可用，请检查本机权限后重启';
+    const url = person.guestUrl;
     return `你好 ${person.name}，我把最近整理的「${projectName}」指标口径与只读分析能力整理成了专属分身「${twinName}」（为你开放了「${capPreview}」，${person.expiry}）。\n\n点开链接就能直接问：${url}\n有任何需要细化口径或对比基线的地方，直接给我反馈就行。`;
   }
   if (chId === 'ch-wechat') {
@@ -911,6 +912,7 @@ export function InviteModal({
                 type: 'button',
                 id: 'btnCopyInviteUrl',
                 className: 'tw-btn tw-btn--subtle tw-btn--sm',
+                disabled: !person.guestUrl,
                 onClick: () => copyToClipboard(person.guestUrl || '', msg => setUrlCopyTip(msg))
               }, '复制链接'),
               urlCopyTip && h('span', { className: 'copy-tip', role: 'status' }, urlCopyTip)
@@ -1032,7 +1034,7 @@ export function InviteModal({
           id: 'btnRegenerateInvite',
           className: 'tw-btn tw-btn--ghost',
           style: { marginRight: 'auto' },
-          disabled: busy,
+          disabled: busy || (chId === 'ch-web' && !person.guestUrl),
           onClick: async () => {
             await onAction('regenerate_invite', { personId: person.id });
             onToast?.(chId === 'ch-web' ? '已签发新的专属试跑链接（旧链接作废）' : '已重置邀请凭证（旧凭证立即作废）');
@@ -1049,6 +1051,7 @@ export function InviteModal({
             type: 'button',
             id: 'btnCopyInviteFull',
             className: 'tw-btn tw-btn--primary',
+            disabled: chId === 'ch-web' && !person.guestUrl,
             onClick: () => copyToClipboard(inviteMsg, msg => setFullCopyTip(msg))
           }, '复制整段邀请语'),
           fullCopyTip && h('span', { className: 'copy-tip', role: 'status' }, fullCopyTip)
@@ -1630,7 +1633,6 @@ export function ProjectSelectModal({
   mode,
   projects,
   selectedCandidateId,
-  mountedProjects,
   scheme,
   busy,
   onClose,
@@ -1671,7 +1673,7 @@ export function ProjectSelectModal({
       (projects || []).length > 0 && h('div', { className: 'delta-diff-list' },
         projects.map(proj => {
           const isCurrent = selectedCandidateId === proj.id;
-          const isMounted = (mountedProjects || []).some(mp => mp.projectName === proj.name);
+          const isMounted = proj.mounted;
           return h('div', { key: proj.id, className: 'delta-diff-item' },
             h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' } },
               h('div', { style: { minWidth: 0, flex: '1 1 14rem' } },
@@ -1686,7 +1688,7 @@ export function ProjectSelectModal({
               h('button', {
                 type: 'button',
                 className: isCurrent ? 'tw-btn tw-btn--paper tw-btn--sm' : 'tw-btn tw-btn--primary tw-btn--sm',
-                disabled: busy,
+                disabled: busy || proj.unavailable,
                 onClick: () => onSelectWorkspace(proj, mode)
               }, isMount ? '从此项目提炼接入' : (isCurrent ? '保持选用' : '选择该项目'))
             )

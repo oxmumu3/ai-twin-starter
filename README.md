@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
 [![Live Try](https://img.shields.io/badge/Live%20Demo-twin.finvo.ai%2Ftry-245947?style=flat-square)](https://twin.finvo.ai/try)
 
-在 DeepSeek Harness (`0.2.2` ~ `0.3.x`) 内把你的本地专业工作区发布为**满血隔离 AI 分身**：**真项目蒸馏与候选规矩确认 + 按人与按目录勾选物理裁剪沙箱（含禁脚本开关）+ `/try` 公开扫码真体验大厅 + 飞书/企微/个人微信 iLink 多人白名单/Slack 断线自愈重连 + 陌生人敲门零 Token 准入收件箱 + 手机/Webhook 远程拍板**。
+在 DeepSeek Harness 中选择一个本地项目，确认分身可以查哪些资料、为谁回答。需要你把关的回复会留在服务台，等你修改或批准。
 
 <p align="center">
   <img src=".github/images/desk-dark.png" alt="AI 分身工作台：服务台与待拍板草稿" width="100%">
@@ -18,7 +18,7 @@
   </tr>
 </table>
 
-> 兼容 DeepSeek Harness Desktop / Web **0.2.2-rc.2 ~ 0.3.x**（Node.js 22+），所有通道凭据与通知 Webhook 仅加密保存在本机 `0600` 凭据库 `$DSH_HOME/agent-twin/secrets.json`。
+> 0.7.1 的兼容范围新增 DeepSeek Harness 桌面版 `0.4.0-rc.1` 和 `0.4.0-rc.2`。保留原有版本范围，需 Node.js 22 或更新版本。
 
 ## 30 秒安装（DeepSeek Harness 创造模式）
 
@@ -30,6 +30,13 @@
 https://github.com/oxmumu3/ai-twin-starter
 
 ---
+
+## 0.7.1 更新
+
+- 同名项目会显示目录提示。选择后只提炼该目录，目录被移动或改归其他项目时需要重新选择。
+- 批准或自动回复前会重新核对原收件人、群和权限。群名相同不会自动匹配。旧草稿缺少收件依据时会保留，请核对原对话并让对方重新提问。
+- 手机上先发「待办」，按当前编号回复「批准 #G001」（编号为示例）。没有编号的指令不会默认处理第一条。
+- 渠道受理和对方收到分开显示。发送结果不明时先查原对话，旧窗口不能直接移除或重发该稿。
 
 ## v0.7.0 核心底座升级
 

@@ -3837,7 +3837,7 @@ function ensureTwinStyles() {
 // src-client/api.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
-var CLIENT_VERSION = "0.7.0";
+var CLIENT_VERSION = "0.7.1";
 var supportsDisplayTransitionCache;
 function canTransitionDisplay() {
   if (supportsDisplayTransitionCache !== void 0) return supportsDisplayTransitionCache;
@@ -4271,7 +4271,8 @@ function buildInviteMessage(person, view) {
   const capNames = (view?.capabilities || []).filter((c) => (person.caps || []).includes(c.id)).map((c) => c.name);
   const capPreview = capNames.length > 0 ? capNames.join("\u3001") : `${(person.caps || []).length} \u9879\u53EA\u8BFB\u6838\u6570\u80FD\u529B`;
   if (chId === "ch-web") {
-    const url = person.guestUrl || "\u672C\u673A\u5DF2\u751F\u6210\u72EC\u7ACB\u8BD5\u7528\u7F51\u5740";
+    if (!person.guestUrl) return ch.status || "\u7F51\u9875\u5165\u53E3\u6682\u4E0D\u53EF\u7528\uFF0C\u8BF7\u68C0\u67E5\u672C\u673A\u6743\u9650\u540E\u91CD\u542F";
+    const url = person.guestUrl;
     return `\u4F60\u597D ${person.name}\uFF0C\u6211\u628A\u6700\u8FD1\u6574\u7406\u7684\u300C${projectName}\u300D\u6307\u6807\u53E3\u5F84\u4E0E\u53EA\u8BFB\u5206\u6790\u80FD\u529B\u6574\u7406\u6210\u4E86\u4E13\u5C5E\u5206\u8EAB\u300C${twinName}\u300D\uFF08\u4E3A\u4F60\u5F00\u653E\u4E86\u300C${capPreview}\u300D\uFF0C${person.expiry}\uFF09\u3002
 
 \u70B9\u5F00\u94FE\u63A5\u5C31\u80FD\u76F4\u63A5\u95EE\uFF1A${url}
@@ -5345,6 +5346,7 @@ function InviteModal({
                 type: "button",
                 id: "btnCopyInviteUrl",
                 className: "tw-btn tw-btn--subtle tw-btn--sm",
+                disabled: !person.guestUrl,
                 onClick: () => copyToClipboard(person.guestUrl || "", (msg) => setUrlCopyTip(msg))
               }, "\u590D\u5236\u94FE\u63A5"),
               urlCopyTip && h2("span", { className: "copy-tip", role: "status" }, urlCopyTip)
@@ -5488,7 +5490,7 @@ function InviteModal({
           id: "btnRegenerateInvite",
           className: "tw-btn tw-btn--ghost",
           style: { marginRight: "auto" },
-          disabled: busy,
+          disabled: busy || chId === "ch-web" && !person.guestUrl,
           onClick: async () => {
             await onAction("regenerate_invite", { personId: person.id });
             onToast?.(chId === "ch-web" ? "\u5DF2\u7B7E\u53D1\u65B0\u7684\u4E13\u5C5E\u8BD5\u8DD1\u94FE\u63A5\uFF08\u65E7\u94FE\u63A5\u4F5C\u5E9F\uFF09" : "\u5DF2\u91CD\u7F6E\u9080\u8BF7\u51ED\u8BC1\uFF08\u65E7\u51ED\u8BC1\u7ACB\u5373\u4F5C\u5E9F\uFF09");
@@ -5510,6 +5512,7 @@ function InviteModal({
             type: "button",
             id: "btnCopyInviteFull",
             className: "tw-btn tw-btn--primary",
+            disabled: chId === "ch-web" && !person.guestUrl,
             onClick: () => copyToClipboard(inviteMsg, (msg) => setFullCopyTip(msg))
           }, "\u590D\u5236\u6574\u6BB5\u9080\u8BF7\u8BED"),
           fullCopyTip && h2("span", { className: "copy-tip", role: "status" }, fullCopyTip)
@@ -6177,7 +6180,6 @@ function ProjectSelectModal({
   mode,
   projects,
   selectedCandidateId,
-  mountedProjects,
   scheme,
   busy,
   onClose,
@@ -6227,7 +6229,7 @@ function ProjectSelectModal({
         { className: "delta-diff-list" },
         projects.map((proj) => {
           const isCurrent = selectedCandidateId === proj.id;
-          const isMounted = (mountedProjects || []).some((mp) => mp.projectName === proj.name);
+          const isMounted = proj.mounted;
           return h2(
             "div",
             { key: proj.id, className: "delta-diff-item" },
@@ -6250,7 +6252,7 @@ function ProjectSelectModal({
               h2("button", {
                 type: "button",
                 className: isCurrent ? "tw-btn tw-btn--paper tw-btn--sm" : "tw-btn tw-btn--primary tw-btn--sm",
-                disabled: busy,
+                disabled: busy || proj.unavailable,
                 onClick: () => onSelectWorkspace(proj, mode)
               }, isMount ? "\u4ECE\u6B64\u9879\u76EE\u63D0\u70BC\u63A5\u5165" : isCurrent ? "\u4FDD\u6301\u9009\u7528" : "\u9009\u62E9\u8BE5\u9879\u76EE")
             )
@@ -6630,12 +6632,12 @@ function OnboardScene({
         ]
       };
     }
-    const found = (projects || []).find((p) => p.id === selectedCandidateId) || (projects || [])[0] || null;
+    const found = (projects || []).find((p) => p.id === selectedCandidateId && !p.unavailable);
     if (found) return found;
     return {
       id: "",
-      name: "\u5C1A\u672A\u7ED1\u5B9A\u5DE5\u4F5C\u533A",
-      scanSummary: "\u5F53\u524D\u6682\u672A\u68C0\u6D4B\u5230\u5DF2\u6253\u5F00\u7684\u5DE5\u4F5C\u533A\u76EE\u5F55\uFF0C\u8BF7\u70B9\u51FB\u53F3\u4FA7\u300C\u9009\u62E9\u672C\u673A\u76EE\u5F55\u300D\u6311\u9009\u4E00\u4E2A\u672C\u5730\u9879\u76EE\u6587\u4EF6\u5939\u3002",
+      name: "\u8BF7\u9009\u62E9\u8981\u63D0\u70BC\u7684\u76EE\u5F55",
+      scanSummary: "\u9009\u62E9\u4E00\u4E2A\u672C\u673A\u76EE\u5F55\u540E\u518D\u5F00\u59CB\uFF0C\u53EA\u8BFB\u53D6\u4F60\u9009\u4E2D\u7684\u76EE\u5F55\u3002",
       scope: [
         "\u6388\u6743\u53EF\u8BFB\u6587\u6863\uFF1A\u4E1A\u52A1\u53E3\u5F84\u3001\u8BF4\u660E\u6587\u6863\u4E0E\u5386\u53F2\u590D\u76D8\u6458\u8981",
         "\u53EA\u8BFB\u8F85\u52A9\u5DE5\u5177\uFF1A\u89E3\u91CA\u53E3\u5F84\u4E0E\u53EA\u8BFB\u67E5\u8BE2\u652F\u6491",
@@ -6725,7 +6727,7 @@ function OnboardScene({
             h3(
               "details",
               { id: "onboardScopeDetails", className: "scope-details" },
-              h3("summary", null, "\u67E5\u770B\u5DF2\u76D8\u70B9\u4E0E\u81EA\u52A8\u4FDD\u62A4\u8303\u56F4"),
+              h3("summary", null, "\u67E5\u770B\u8BFB\u53D6\u4E0E\u4FDD\u62A4\u8303\u56F4"),
               h3(
                 "ul",
                 { id: "onboardScopeList", className: "scope-list" },
@@ -6773,7 +6775,7 @@ function OnboardScene({
                 className: "tw-btn tw-btn--primary",
                 disabled: busy,
                 onClick: handleStartExtraction
-              }, busy ? "\u6B63\u5728\u626B\u63CF\u9879\u76EE\u2026" : isMountMode ? "\u5F00\u59CB\u63D0\u70BC\u8BE5\u9879\u76EE\u80FD\u529B" : "\u5F00\u59CB\u63D0\u70BC\u5E76\u62DF\u5B9A\u540D\u7247")
+              }, busy ? "\u6B63\u5728\u626B\u63CF\u9879\u76EE\u2026" : !activeProject.id ? "\u9009\u62E9\u672C\u673A\u76EE\u5F55" : isMountMode ? "\u5F00\u59CB\u63D0\u70BC\u8BE5\u9879\u76EE\u80FD\u529B" : "\u5F00\u59CB\u63D0\u70BC\u5E76\u62DF\u5B9A\u540D\u7247")
             )
           )
         ) : h3(
@@ -7618,7 +7620,12 @@ function DeskScene({
                         className: "tw-btn tw-btn--ghost tw-btn--sm",
                         disabled: busy,
                         onClick: async () => {
-                          await onAction("dismiss_approval", { approvalId: item.id });
+                          try {
+                            await onAction("dismiss_approval", { approvalId: item.id, attemptId: item.attemptId });
+                          } catch (error) {
+                            onToast?.(error?.message || "\u672A\u79FB\u9664\uFF0C\u8BF7\u5237\u65B0\u540E\u6838\u5BF9");
+                            return;
+                          }
                           onToast?.(item.dispatchState ? "\u5DF2\u79FB\u51FA\u5F85\u529E\uFF0C\u4E0D\u4F1A\u64A4\u56DE\u5DF2\u53D1\u9001\u5185\u5BB9" : "\u5DF2\u5FFD\u7565\u8BE5\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u53D1\u51FA");
                         }
                       }, "\u5FFD\u7565")
@@ -9125,10 +9132,10 @@ function CapsScene({
             h3(
               "div",
               { id: "publicLobbyQrWrap", className: "public-lobby-qr-box", "aria-label": "\u516C\u5F00\u626B\u7801\u4F53\u9A8C\u6C38\u4E45\u4E8C\u7EF4\u7801" },
-              pub.qrSvg ? h3("img", {
+              pub.unavailableReason || (pub.qrSvg ? h3("img", {
                 src: `data:image/svg+xml;utf8,${encodeURIComponent(pub.qrSvg)}`,
                 alt: "\u516C\u5F00\u626B\u7801\u4F53\u9A8C\u4E8C\u7EF4\u7801"
-              }) : h3(QrCodeMatrixSvg, { seed: pub.tryUrl || "twin-try-lobby" })
+              }) : h3(QrCodeMatrixSvg, { seed: pub.tryUrl || "twin-try-lobby" }))
             ),
             h3("input", {
               id: "publicLobbyTryUrl",
@@ -9513,9 +9520,9 @@ function ApprovalCardItem({ item }) {
         h4("button", {
           type: "button",
           className: "tw-tv-btn tw-tv-btn--ghost",
-          disabled: busy,
+          disabled: busy || blocked,
           onClick: handleDismiss
-        }, "\u5FFD\u7565")
+        }, blocked ? "\u8BF7\u5230\u670D\u52A1\u53F0\u6838\u5BF9" : "\u5FFD\u7565")
       )
     ]
   );
@@ -9563,7 +9570,7 @@ function TwinWorkbenchRoot({ ctx }) {
   const [busy, setBusy] = (0, import_react5.useState)(false);
   const [errorMsg, setErrorMsg] = (0, import_react5.useState)("");
   const [toastMsg, setToastMsg] = (0, import_react5.useState)("");
-  const [selectedCandidateId, setSelectedCandidateId] = (0, import_react5.useState)("");
+  const [selectedCandidateId, setSelectedCandidateId] = (0, import_react5.useState)(null);
   const [customProject, setCustomProject] = (0, import_react5.useState)(null);
   const [projectDialogMode, setProjectDialogMode] = (0, import_react5.useState)("");
   const [drawerPersonId, setDrawerPersonId] = (0, import_react5.useState)("");
@@ -9616,6 +9623,7 @@ function TwinWorkbenchRoot({ ctx }) {
     try {
       const next = await fetchTwinView();
       setPayload(next);
+      setSelectedCandidateId((prev) => prev ?? (next.projects?.length === 1 && !next.projects[0].unavailable ? next.projects[0].id : ""));
       setErrorMsg("");
     } catch (err) {
       setErrorMsg(err?.message || "\u65E0\u6CD5\u8FDE\u63A5 AI \u5206\u8EAB\u4E3B\u673A\u670D\u52A1");
@@ -9647,11 +9655,12 @@ function TwinWorkbenchRoot({ ctx }) {
         setToastMsg("");
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
       }
-      if (action === "confirm_delta_upgrade") {
+      if (["confirm_delta_upgrade", "complete_extraction", "unmount_project"].includes(action)) {
         void refresh();
       }
       return res;
     } catch (err) {
+      if (action === "start_extraction" && args.candidateId) await refresh();
       setErrorMsg(err?.message || "\u64CD\u4F5C\u5931\u8D25");
       throw err;
     } finally {
@@ -10018,20 +10027,23 @@ function TwinWorkbenchRoot({ ctx }) {
     h5(ProjectSelectModal, {
       mode: projectDialogMode,
       projects,
-      selectedCandidateId: selectedCandidateId || (projects[0]?.id || ""),
-      mountedProjects: view?.mountedProjects || [],
+      selectedCandidateId: customProject ? "" : selectedCandidateId,
       scheme,
       busy,
       onClose: () => setProjectDialogMode(""),
       onSelectWorkspace: async (proj, mode) => {
         setProjectDialogMode("");
         if (mode === "mount") {
-          await handleAction("start_extraction", {
-            candidateId: proj.id,
-            projectName: proj.name,
-            mode: "mount",
-            autoComplete: false
-          });
+          try {
+            await handleAction("start_extraction", {
+              candidateId: proj.id,
+              projectName: proj.name,
+              mode: "mount",
+              autoComplete: false
+            });
+          } catch {
+            return;
+          }
           await handleAction("switch_scene", { scene: "onboard", onboardMode: "mount" });
           showToast(`\u5F00\u59CB\u4ECE\u300C${proj.name}\u300D\u63D0\u70BC\u80FD\u529B\u5E76\u63A5\u5165\u4E3B\u5206\u8EAB`);
         } else {

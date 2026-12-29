@@ -4,6 +4,11 @@ name: Validate or publish npm release
 on:
   workflow_dispatch:
     inputs:
+      expected_sha:
+        description: SHA-256 of the independently tested release archive (mandatory for publishing).
+        type: string
+        required: false
+        default: ''
       publish:
         description: Publish the validated tarball to npm (requires configured Trusted Publisher).
         type: boolean
@@ -60,6 +65,8 @@ jobs:
         id: pack
         env:
           PACKAGE_PATH: .
+          PUBLISH_REQUESTED: ${{ inputs.publish }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |-
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/release-artifact"
@@ -95,6 +102,9 @@ jobs:
             assert isinstance(target,str) and 'package/'+target.removeprefix('./') in seen,'Missing package export'
            assert not set(metadata.get('scripts',{})) & {'preinstall','install','postinstall','prepare','prepack','postpack','prepublish','prepublishOnly','publish','postpublish'},'Unexpected package lifecycle hook'
           digest=hashlib.sha256(artifact.read_bytes()).hexdigest()
+          if os.environ['PUBLISH_REQUESTED']=='true' or os.environ['EXPECTED_SHA']:
+           if os.environ['EXPECTED_SHA'] != digest:
+            raise SystemExit('The approved archive digest is missing or mismatched')
           manifest={'name':expected,'version':metadata['version'],'filename':filename,'sha256':digest,'repository':os.environ['EXPECTED_REPOSITORY'],'source_commit':os.environ['GITHUB_SHA'],'run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT']}
           (artifact.parent/'release-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('sha256='+digest+'\n')

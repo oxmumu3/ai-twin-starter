@@ -54,7 +54,7 @@ function TwinWorkbenchRoot({ ctx }) {
   const [toastMsg, setToastMsg] = useState('');
 
   // Project selection state for Onboard & Mount
-  const [selectedCandidateId, setSelectedCandidateId] = useState('');
+  const [selectedCandidateId, setSelectedCandidateId] = useState(null);
   const [customProject, setCustomProject] = useState(null);
   const [projectDialogMode, setProjectDialogMode] = useState('');
 
@@ -113,6 +113,7 @@ function TwinWorkbenchRoot({ ctx }) {
     try {
       const next = await fetchTwinView();
       setPayload(next);
+      setSelectedCandidateId(prev => prev ?? (next.projects?.length === 1 && !next.projects[0].unavailable ? next.projects[0].id : ''));
       setErrorMsg('');
     } catch (err) {
       setErrorMsg(err?.message || '无法连接 AI 分身主机服务');
@@ -148,11 +149,12 @@ function TwinWorkbenchRoot({ ctx }) {
         setToastMsg('');
         if (scrollRef.current) scrollRef.current.scrollTop = 0;
       }
-      if (action === 'confirm_delta_upgrade') {
+      if (['confirm_delta_upgrade', 'complete_extraction', 'unmount_project'].includes(action)) {
         void refresh();
       }
       return res;
     } catch (err) {
+      if (action === 'start_extraction' && args.candidateId) await refresh();
       setErrorMsg(err?.message || '操作失败');
       throw err;
     } finally {
@@ -514,20 +516,21 @@ function TwinWorkbenchRoot({ ctx }) {
     h(ProjectSelectModal, {
       mode: projectDialogMode,
       projects,
-      selectedCandidateId: selectedCandidateId || (projects[0]?.id || ''),
-      mountedProjects: view?.mountedProjects || [],
+      selectedCandidateId: customProject ? '' : selectedCandidateId,
       scheme,
       busy,
       onClose: () => setProjectDialogMode(''),
       onSelectWorkspace: async (proj, mode) => {
         setProjectDialogMode('');
         if (mode === 'mount') {
-          await handleAction('start_extraction', {
-            candidateId: proj.id,
-            projectName: proj.name,
-            mode: 'mount',
-            autoComplete: false
-          });
+          try {
+            await handleAction('start_extraction', {
+              candidateId: proj.id,
+              projectName: proj.name,
+              mode: 'mount',
+              autoComplete: false
+            });
+          } catch { return; }
           await handleAction('switch_scene', { scene: 'onboard', onboardMode: 'mount' });
           showToast(`开始从「${proj.name}」提炼能力并接入主分身`);
         } else {

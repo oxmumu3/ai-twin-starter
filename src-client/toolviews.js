@@ -353,9 +353,9 @@ function ApprovalCardItem({ item }) {
             h('button', {
               type: 'button',
               className: 'tw-tv-btn tw-tv-btn--ghost',
-              disabled: busy,
+              disabled: busy || blocked,
               onClick: handleDismiss
-            }, '忽略')
+            }, blocked ? '请到服务台核对' : '忽略')
           )
         ]
   );
