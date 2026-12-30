@@ -3837,7 +3837,7 @@ function ensureTwinStyles() {
 // src-client/api.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
-var CLIENT_VERSION = "0.7.1";
+var CLIENT_VERSION = "0.7.2";
 var supportsDisplayTransitionCache;
 function canTransitionDisplay() {
   if (supportsDisplayTransitionCache !== void 0) return supportsDisplayTransitionCache;

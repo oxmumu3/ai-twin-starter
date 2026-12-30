@@ -51,6 +51,12 @@ test('index.js registers 4 atomic tools (<5000B schema), exposes agentTwin servi
 
   fiber = ctx.plugin(plugin, { guestPort: 0 });
   await fiber;
+  // Host appReady observes the parent fiber, not private injection children.
+  const first = routes.find(r => r.path === '/api/agent_twin/projects');
+  assert.ok(first, 'the initial project request must not hit 404');
+  const initial = await first.fetch(new Request('http://localhost/api/agent_twin/projects'));
+  assert.equal(initial.status, 200);
+  assert.deepEqual((await initial.json()).projects, []);
   const children = [...ctx.registry.entries()]
     .flatMap(([, runtime]) => [...runtime.fibers])
     .filter(child => child.parent.fiber.uid === fiber.uid);

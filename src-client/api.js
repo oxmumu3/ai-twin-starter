@@ -6,7 +6,7 @@
 import React, { useEffect, useRef } from 'react';
 const h = React.createElement;
 
-export const CLIENT_VERSION = '0.7.1';
+export const CLIENT_VERSION = '0.7.2';
 
 let supportsDisplayTransitionCache;
 

@@ -1,6 +1,6 @@
 {
   "name": "@oxmumu3/dsh-agent-twin",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "DSH AI 分身工作台（真项目蒸馏与候选规矩确认 + 目录勾选物理沙箱 + 公开扫码大厅 /try + 官方飞书/企微/个人微信 iLink/Slack 自愈重连 + 敲门准入白名单）",
   "type": "module",
   "license": "MIT",

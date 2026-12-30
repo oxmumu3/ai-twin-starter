@@ -4,7 +4,7 @@
  */
 
 export const PLUGIN_ID = '@oxmumu3/dsh-agent-twin';
-export const PLUGIN_VERSION = '0.7.1';
+export const PLUGIN_VERSION = '0.7.2';
 export const DEFAULT_DAILY_TURN_CAP = 30;
 export const DEFAULT_PUBLIC_VISITOR_DAILY_LIMIT = 5;
 export const DEFAULT_PUBLIC_GLOBAL_DAILY_LIMIT = 200;

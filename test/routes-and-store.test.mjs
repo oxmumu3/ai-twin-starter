@@ -421,3 +421,87 @@ test('Workspace upgrade keeps path-only legacy mounts separate from homonyms and
   assert.equal((await submit(initial[0].id)).status, 400);
   assert.equal(JSON.stringify(host.store.getState()), original);
 });
+
+test('cold start registers reads immediately, shares initialization, and never queues a write', async t => {
+  const root = await mkdtemp(join(realpathSync(tmpdir()), 'twin-boot-'));
+  const paths = { rootDir: join(root, 'state'), legacyCandidates: [] };
+  const { createTwinStore } = await import('../lib/store.js');
+  const store = createTwinStore(paths);
+  const connection = createMockConnection();
+  const gate = Promise.withResolvers();
+  const startup = mountTwinHost({ connection }, {}, {
+    paths, store: { ...store, init: async () => { await gate.promise; await store.init(); } },
+    skipGuestServer: true, officialConnectors: false
+  });
+  t.after(async () => {
+    gate.resolve();
+    await (await startup).dispose();
+    await rm(root, { recursive: true, force: true });
+  });
+  const get = name => callRoute(connection.routes, '/api/agent_twin/' + name);
+  const reads = Promise.all([get('view'), get('projects'), get('status')]);
+  const action = await callRoute(connection.routes, '/api/agent_twin/action', 'POST', {
+    headers: { 'Content-Type': 'application/json' }, body: { action: 'start_extraction', rootPath: root }
+  });
+  assert.equal(action.status, 503);
+  gate.resolve();
+  const [view, projects, status] = await reads;
+  assert.deepEqual([view.status, projects.status, status.status], [200, 200, 200]);
+  assert.deepEqual((await view.json()).projects, []);
+  assert.deepEqual((await projects.json()).projects, []);
+  const runtime = await startup;
+  assert.equal(runtime.store.getState().mountedProjects.length, 0);
+  assert.equal(connection.routes.length, 4);
+  await runtime.dispose();
+  assert.equal(connection.routes.length, 0);
+});
+
+test('failed cold start releases pending readers without exposing storage errors or retaining routes', async () => {
+  const connection = createMockConnection();
+  const gate = Promise.withResolvers();
+  const startup = mountTwinHost({ connection }, {}, {
+    store: { paths: { rootDir: tmpdir() }, init: () => gate.promise },
+    skipGuestServer: true, officialConnectors: false
+  });
+  const read = callRoute(connection.routes, '/api/agent_twin/projects');
+  gate.reject(new Error('synthetic path detail'));
+  await assert.rejects(startup, /synthetic path detail/);
+  const response = await read;
+  assert.equal(response.status, 503);
+  assert.doesNotMatch(await response.text(), /synthetic path detail/);
+  assert.equal(connection.routes.length, 0);
+});
+
+test('disposing during startup releases an in-flight project request and never restores a stale route', async () => {
+  const gate = Promise.withResolvers();
+  const connection = createMockConnection();
+  let dispose;
+  const startup = mountTwinHost({
+    connection, effect: setup => { dispose = setup(); }
+  }, {}, {
+    store: { paths: { rootDir: tmpdir() }, init: () => gate.promise },
+    skipGuestServer: true, officialConnectors: false
+  });
+  const read = callRoute(connection.routes, '/api/agent_twin/projects');
+  await dispose();
+  assert.equal((await read).status, 503);
+  gate.resolve();
+  await startup;
+  assert.equal(connection.routes.length, 0);
+});
+
+test('a failed route reservation rolls back earlier registrations before touching the store', async () => {
+  const connection = createMockConnection();
+  const register = connection.fetch.register;
+  connection.fetch.register = spec => {
+    if (spec.path.endsWith('/projects')) throw new Error('route conflict');
+    return register(spec);
+  };
+  let initialized = false;
+  await assert.rejects(mountTwinHost({ connection }, {}, {
+    store: { paths: { rootDir: tmpdir() }, init: async () => { initialized = true; } },
+    skipGuestServer: true, officialConnectors: false
+  }), /route conflict/);
+  assert.equal(initialized, false);
+  assert.equal(connection.routes.length, 0);
+});

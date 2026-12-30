@@ -186,3 +186,41 @@ test('route refuses accidentally supplied private cards or identity details befo
   const f=modelContext(outputChunks({scope:'workflow'})),executor=createNativeExecutor(f.ctx);
   await assert.rejects(executor.run({kind:'route',input:{request:{text:'help'},allowedScopes:['workflow'],cards:[{content:'private'}]}}));assert.equal(f.calls.length,0);executor.close();
 });
+
+test('0.4 project binding follows the saved environment, rejects stale paths and stale members', async () => {
+  const f=fixture(), host=createNativeHost(f.ctx,{service:f.service});
+  const folder='/project/main', reg=f.values.workspaceRegistry;
+  Object.assign(f.workspace,{defaultEnvironmentId:'env',getSessionHeaders:()=>[{id:'source-session',cwd:'/old'}]});
+  reg.environments={mainDirectory:()=>folder,require:id=>({id,resources:[{kind:'dir',path:folder}]})};
+  const read=async()=> (await (await f.routes.get('/api/agent_twin/projects').fetch(request('/api/agent_twin/projects'))).json()).projects;
+  try {
+    const rows=await read();assert.equal(rows[0].cwd,folder);assert.deepEqual(rows[0].sessions,[]);
+    reg.environments.require=()=>{throw Error('missing')};assert.deepEqual(await read(),[]);
+    reg.environments.require=id=>({id,resources:[{kind:'dir',path:'/other'}]});assert.deepEqual(await read(),[]);
+    reg.environments.require=id=>({id,resources:[{kind:'dir',path:folder}]});
+    f.values.sessionController.create=async()=>{reg.environments.mainDirectory=()=>'/new';return {sessionId:'new'}};
+    const result=await f.routes.get('/api/agent_twin/action').fetch(request('/api/agent_twin/action',{action:'configure_project',expectedRevision:1,payload:{workspaceId:'project-1'}}));
+    assert.ok(result.status>=400);assert.equal(f.commands.length,0);
+  } finally { await host.close(); }
+});
+
+test('full registry rejects duplicate workspaces and stale session directories, preserves current sessions',async t=>{
+  const f=fixture(),host=createNativeHost(f.ctx,{service:f.service});t.after(()=>host.close());
+  const reg=f.values.workspaceRegistry,folder='/good';
+  Object.assign(f.workspace,{defaultEnvironmentId:'env',getSessionHeaders:()=>[{id:'source-session',cwd:folder}]});
+  reg.environments={mainDirectory:()=>folder,get:id=>({id,resources:[{kind:'dir',path:'/extra'},{kind:'dir',path:folder}]})};
+  const bind=()=>host.action({action:'configure_project',expectedRevision:1,payload:{workspaceId:'project-1',cwd:folder,sessionId:'source-session'}});
+  await bind();assert.equal(f.commands.length,1);
+  f.workspace.getSessionHeaders=()=>[{id:'source-session',cwd:'/old'}];
+  await assert.rejects(bind(),{code:'session_not_authorized'});
+  reg.list=()=>[f.workspace,{...f.workspace}];
+  await assert.rejects(bind(),{code:'project_not_authorized'});assert.equal(f.commands.length,1);
+});
+test('a new session does not commit a stale project after environment replacement at the same path',async t=>{
+  const f=fixture(),host=createNativeHost(f.ctx,{service:f.service});t.after(()=>host.close());
+  let stamp='1';f.workspace.defaultEnvironmentId='env';
+  f.values.workspaceRegistry.environments={mainDirectory:()=>'/current',get:id=>({id,updatedAt:stamp,resources:[{kind:'dir',path:'/current'}]})};
+  f.values.sessionController.create=async()=>{stamp='2';return{sessionId:'new'};};
+  await assert.rejects(host.action({action:'configure_project',expectedRevision:1,payload:{workspaceId:'project-1'}}),{code:'project_not_authorized'});
+  assert.equal(f.commands.length,0);
+});

@@ -40,25 +40,48 @@ function sameOrigin(request){
   }catch{return false;}
 }
 function get(ctx,name){try{return ctx.get(name,false);}catch{return undefined;}}
+// Keep the environment identity local to the binding operation, never on the wire.
+const projectSelections=new WeakMap();
 function projects(ctx){
   const registry=get(ctx,'workspaceRegistry');if(typeof registry?.list!=='function')return[];
   const rows=registry.list();if(!Array.isArray(rows))throw unavailable('projects_unavailable');
-  const result=[];
-  for(const row of rows.slice(0,100)){
-    if(!object(row)||typeof row.id!=='string'||!row.id)continue;
-    let cwd;
-    if('defaultEnvironmentId' in row||'environments' in registry){
-      // On 0.4 the environment owns the directory. A view's path can be stale.
-      try{
-        const id=row.defaultEnvironmentId;
+  const result=[],seen=new Set(),duplicates=new Set();
+  for(const row of rows){
+    if(seen.has(row?.id))duplicates.add(row.id);
+    else if(row?.id)seen.add(row.id);
+  }
+  for(const listed of rows.slice(0,100)){
+    if(!object(listed)||typeof listed.id!=='string'||!listed.id||duplicates.has(listed.id))continue;
+    try{
+      const row=typeof registry.get==='function'?registry.get(listed.id):listed;
+      if(!object(row)||row.id!==listed.id)continue;
+      let cwd,selection=null,sessionIds=Array.isArray(row.sessionIds)?row.sessionIds:[];
+      if('defaultEnvironmentId' in row||'environments' in registry){
+        // On 0.4 only the environment owns the directory. Do not rely on resource order.
+        const id=row.defaultEnvironmentId,envs=registry.environments;
         if(typeof id!=='string'||!id)continue;
-        cwd=registry.environments?.mainDirectory?.(id);
-      }catch{continue;} // A removed environment does not invalidate its peers.
-    }else cwd=row.path;
-    if(typeof cwd!=='string'||!isAbsolute(cwd)||cwd.includes('\0'))continue;
-    const sessions=(Array.isArray(row.sessionIds)?row.sessionIds:[]).slice(0,200)
-      .filter(id=>typeof id==='string').map(id=>({id,title:`会话 ${id.slice(0,12)}`}));
-    result.push({id:row.id,title:String(row.title??row.id).slice(0,240),cwd,sessions});
+        cwd=envs?.mainDirectory?.(id);
+        const snapshot=typeof envs?.require==='function'||typeof envs?.get==='function';
+        if(snapshot){
+          const env=typeof envs.require==='function'?envs.require(id):envs.get(id);
+          if(env?.id!==id||!Array.isArray(env.resources)||
+             !env.resources.some(r=>r?.kind==='dir'&&r.path===cwd))continue;
+          selection=JSON.stringify([id,env.updatedAt,env.resources]);
+        }else selection=JSON.stringify([id]);
+        // Older projected registries expose only the main directory. The full
+        // SDK additionally lets us reject sessions left in the old directory.
+        if(snapshot||typeof row.getSessionHeaders==='function'){
+          const headers=row.getSessionHeaders?.()??[];
+          sessionIds=sessionIds.filter(sid=>headers.some(h=>h?.id===sid&&h.cwd===cwd));
+        }
+      }else cwd=row.path;
+      if(typeof cwd!=='string'||!isAbsolute(cwd)||cwd.includes('\0')||resolve(cwd)!==cwd)continue;
+      const sessions=sessionIds.slice(0,200).filter(id=>typeof id==='string'&&id)
+        .map(id=>({id,title:`会话 ${id.slice(0,12)}`}));
+      const project={id:row.id,title:String(row.title??row.id).slice(0,240),cwd,sessions};
+      projectSelections.set(project,selection);
+      result.push(project);
+    }catch{/* A removed environment does not invalidate its peers. */}
   }
   return result;
 }
@@ -92,6 +115,9 @@ export function createNativeHost(ctx,{service,executor,transport,timers=globalTh
         const controller=get(ctx,'sessionController');if(typeof controller?.create!=='function')throw unavailable('session_create_unavailable');
         const created=await controller.create({workspaceId:project.id});
         if(typeof created?.sessionId!=='string'||!created.sessionId)throw unavailable('session_create_unconfirmed');
+        // Membership, main directory and environment revision may change mid-create.
+        const live=projects(ctx).find(p=>p.id===project.id);
+        if(!live||live.cwd!==project.cwd||projectSelections.get(live)!==projectSelections.get(project))throw unavailable('project_not_authorized');
         payload.sessionId=created.sessionId;
       }
       delete payload.workspaceId;
