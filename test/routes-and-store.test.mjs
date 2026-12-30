@@ -460,6 +460,7 @@ test('failed cold start releases pending readers without exposing storage errors
   const connection = createMockConnection();
   const gate = Promise.withResolvers();
   const startup = mountTwinHost({ connection }, {}, {
+    paths: { rootDir: tmpdir(), legacyCandidates: [] },
     store: { paths: { rootDir: tmpdir() }, init: () => gate.promise },
     skipGuestServer: true, officialConnectors: false
   });
@@ -479,6 +480,7 @@ test('disposing during startup releases an in-flight project request and never r
   const startup = mountTwinHost({
     connection, effect: setup => { dispose = setup(); }
   }, {}, {
+    paths: { rootDir: tmpdir(), legacyCandidates: [] },
     store: { paths: { rootDir: tmpdir() }, init: () => gate.promise },
     skipGuestServer: true, officialConnectors: false
   });
@@ -499,6 +501,7 @@ test('a failed route reservation rolls back earlier registrations before touchin
   };
   let initialized = false;
   await assert.rejects(mountTwinHost({ connection }, {}, {
+    paths: { rootDir: tmpdir(), legacyCandidates: [] },
     store: { paths: { rootDir: tmpdir() }, init: async () => { initialized = true; } },
     skipGuestServer: true, officialConnectors: false
   }), /route conflict/);
